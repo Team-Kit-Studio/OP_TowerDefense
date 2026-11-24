@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bpgqeew8alm8e"
-path="res://.godot/imported/Minecart.gltf-45f04b623f74dfe80e080907ad9becbc.scn"
+path="res://.godot/imported/Minecart.gltf-889c93ff7d6d0162b7c6ac9dcf9e5c64.scn"
 
 [deps]
 
-source_file="res://Buildings/MainBase/assets/Minecart.gltf"
-dest_files=["res://.godot/imported/Minecart.gltf-45f04b623f74dfe80e080907ad9becbc.scn"]
+source_file="res://Scenes/Buildings/MainBase/assets/Minecart.gltf"
+dest_files=["res://.godot/imported/Minecart.gltf-889c93ff7d6d0162b7c6ac9dcf9e5c64.scn"]
 
 [params]
 

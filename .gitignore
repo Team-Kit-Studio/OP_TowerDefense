@@ -6,3 +6,4 @@
 .godot/
 bin/
 obj/
+*.sln

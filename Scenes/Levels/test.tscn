@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://d3x06eec05nek"]
 
-[ext_resource type="PackedScene" uid="uid://1wkf4fx68s8a" path="res://Scenes/Player.tscn" id="1_lc1oi"]
+[ext_resource type="PackedScene" uid="uid://1wkf4fx68s8a" path="res://Scenes/Player/Player.tscn" id="1_lc1oi"]
+[ext_resource type="PackedScene" uid="uid://5c1mqt73dpe2" path="res://Scenes/Buildings/MainBase/main_base.tscn" id="2_4te2q"]
 
 [sub_resource type="Environment" id="Environment_v2477"]
 background_mode = 1
@@ -8,7 +9,7 @@ background_color = Color(0.3491902, 0.38109186, 0.4366271, 1)
 ambient_light_color = Color(0.7046634, 0.7046634, 0.70466334, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_v2477"]
-size = Vector2(20, 20)
+size = Vector2(100, 100)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_v2477"]
 size = Vector3(20, 0.2, 20)
@@ -33,3 +34,6 @@ shape = SubResource("BoxShape3D_v2477")
 
 [node name="Player" parent="." unique_id=44688009 instance=ExtResource("1_lc1oi")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="MainBase" parent="." unique_id=2008122253 instance=ExtResource("2_4te2q")]
+transform = Transform3D(0.997812, -0.04398458, 0.049362447, 0, 0.7466063, 0.66526616, -0.06611577, -0.66381055, 0.7449727, -5.373433, 0.12141824, 37.67922)

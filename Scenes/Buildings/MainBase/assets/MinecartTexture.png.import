@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://42obtkwnx2jm"
-path="res://.godot/imported/MinecartTexture.png-ca1cc374d0213c44d6aae01bdd6fec72.ctex"
+path="res://.godot/imported/MinecartTexture.png-dfbb0cf2f712eb45a0a232b8640bcd96.ctex"
 metadata={
 "vram_texture": false
 }
@@ -13,8 +13,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://Buildings/MainBase/assets/MinecartTexture.png"
-dest_files=["res://.godot/imported/MinecartTexture.png-ca1cc374d0213c44d6aae01bdd6fec72.ctex"]
+source_file="res://Scenes/Buildings/MainBase/assets/MinecartTexture.png"
+dest_files=["res://.godot/imported/MinecartTexture.png-dfbb0cf2f712eb45a0a232b8640bcd96.ctex"]
 
 [params]
 
