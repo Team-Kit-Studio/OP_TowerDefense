@@ -4,66 +4,42 @@ using System.Collections.Generic;
 /// <summary>
 /// Переводчик «состояние игрока → анимация».
 /// Игрок сообщает только скорость и наличие опоры, а этот узел решает,
-/// какой клип проиграть: покой, шаг, бег или прыжок.
-/// Клипы назначаются перетаскиванием .res файлов в поля инспектора.
+/// какой клип проиграть. Клипы назначаются перетаскиванием .res в инспекторе.
 /// </summary>
 public partial class PlayerAnimator : Node
 {
     /// <summary>
-    /// Путь к AnimationPlayer. По умолчанию он лежит рядом, под узлом Player.
-    /// У того AnimationPlayer свойство Root Node должно указывать на ../Model.
+    /// Путь к AnimationPlayer. У того Root Node должен указывать на ../Model.
     /// </summary>
-    [Export]
-    public NodePath TargetPath = "../AnimationPlayer";
+    [Export] public NodePath TargetPath = "../AnimationPlayer";
 
-    /// <summary>
-    /// Имя библиотеки, под которым клипы регистрируются в AnimationPlayer.
-    /// Полное имя клипа получается вида kaykit/idle.
-    /// </summary>
-    [Export]
-    public string LibraryName = "kaykit";
+    /// <summary>Имя библиотеки. Полное имя клипа получается вида kaykit/idle.</summary>
+    [Export] public string LibraryName = "kaykit";
 
-    /// <summary>Длительность плавного перехода между клипами, в секундах.</summary>
+    /// <summary>Длительность плавного перехода между клипами, секунды.</summary>
     [Export(PropertyHint.Range, "0,0.5,0.01")]
     public float Blend = 0.15f;
 
-    /// <summary>
-    /// Скорость в м/с, начиная с которой считается, что игрок бежит, а не идёт.
-    /// Должна лежать между WalkSpeed и SprintSpeed игрока.
-    /// </summary>
+    /// <summary>Скорость, начиная с которой игрок считается бегущим.</summary>
     [Export(PropertyHint.Range, "1,15,0.1")]
     public float RunThreshold = 5.2f;
 
     [ExportGroup("Клипы — перетащи сюда .res файлы анимаций")]
 
-    /// <summary>Клип покоя. Зацикливается автоматически.</summary>
     [Export] public Animation IdleAnimation;
-
-    /// <summary>Клип шага. Зацикливается автоматически.</summary>
     [Export] public Animation WalkAnimation;
-
-    /// <summary>Клип бега. Зацикливается автоматически.</summary>
     [Export] public Animation RunAnimation;
-
-    /// <summary>Клип прыжка. Проигрывается один раз, пока игрок в воздухе.</summary>
     [Export] public Animation JumpAnimation;
-
-    /// <summary>Клип удара. Необязательный, вызывается через PlayAction("attack").</summary>
     [Export] public Animation AttackAnimation;
-
-    /// <summary>Клип смерти. Необязательный, вызывается через PlayDeath().</summary>
     [Export] public Animation DeathAnimation;
+    [Export] public Animation HitAnimation;
 
     private AnimationPlayer _player;
-    private readonly HashSet<string> _slots = new HashSet<string>();  // какие клипы реально назначены
-    private string _current = "";     // текущий клип, чтобы не перезапускать его каждый кадр
-    private bool _oneShot;            // идёт разовое действие (удар), locomotion его не перебивает
-    private bool _locked;             // смерть: переключение анимаций заблокировано
+    private readonly HashSet<string> _slots = new HashSet<string>();
+    private string _current = "";
+    private bool _oneShot;
+    private bool _locked;
 
-    /// <summary>
-    /// Собирает из назначенных клипов собственную библиотеку с короткими именами,
-    /// подключает её к AnimationPlayer и подгоняет пути костей под скелет модели.
-    /// </summary>
     public override void _Ready()
     {
         _player = GetNodeOrNull<AnimationPlayer>(TargetPath);
@@ -80,11 +56,11 @@ public partial class PlayerAnimator : Node
         AddClip(library, "jump", JumpAnimation, false);
         AddClip(library, "attack", AttackAnimation, false);
         AddClip(library, "death", DeathAnimation, false);
+        AddClip(library, "hit", HitAnimation, false);
 
         if (_slots.Count == 0)
-            GD.PushWarning("PlayerAnimator: не назначен ни один клип — заполни поля в инспекторе узла Animator");
+            GD.PushWarning("PlayerAnimator: не назначен ни один клип");
 
-        // Пересоздаём библиотеку, чтобы повторный запуск не ругался на дубликат.
         if (_player.HasAnimationLibrary(LibraryName))
             _player.RemoveAnimationLibrary(LibraryName);
 
@@ -95,17 +71,13 @@ public partial class PlayerAnimator : Node
         Play("idle", true);
     }
 
-    /// <summary>Отписываемся от сигнала, чтобы не осталось висящей ссылки.</summary>
     public override void _ExitTree()
     {
         if (_player != null)
             _player.AnimationFinished -= OnAnimationFinished;
     }
 
-    /// <summary>
-    /// Главный метод. Игрок вызывает его каждый физический кадр.
-    /// speed — горизонтальная скорость в м/с, onFloor — стоит ли игрок на земле.
-    /// </summary>
+    /// <summary>Игрок вызывает каждый физический кадр, в том числе для чужих игроков.</summary>
     public void UpdateLocomotion(float speed, bool onFloor)
     {
         if (_player == null || _locked || _oneShot)
@@ -125,7 +97,6 @@ public partial class PlayerAnimator : Node
         else if (speed >= RunThreshold)
         {
             Play("run");
-            // Подгоняем темп анимации под реальную скорость, чтобы ноги не скользили.
             _player.SpeedScale = Mathf.Clamp(speed / RunThreshold, 0.8f, 1.6f);
         }
         else
@@ -135,10 +106,7 @@ public partial class PlayerAnimator : Node
         }
     }
 
-    /// <summary>
-    /// Разовое действие поверх движения: "attack" или другой назначенный клип.
-    /// После окончания анимации игрок автоматически вернётся к покою или ходьбе.
-    /// </summary>
+    /// <summary>Разовое действие поверх движения.</summary>
     public void PlayAction(string slot)
     {
         if (_player == null || _locked || !_slots.Contains(slot))
@@ -147,6 +115,12 @@ public partial class PlayerAnimator : Node
         _oneShot = true;
         _player.SpeedScale = 1.0f;
         Play(slot, true);
+    }
+
+    /// <summary>Реакция на урон.</summary>
+    public void PlayHit()
+    {
+        PlayAction("hit");
     }
 
     /// <summary>Смерть: проигрывает клип и блокирует возврат к ходьбе.</summary>
@@ -161,10 +135,15 @@ public partial class PlayerAnimator : Node
         Play("death", true);
     }
 
-    /// <summary>
-    /// Кладёт клип в библиотеку под коротким именем и задаёт режим зацикливания.
-    /// Пустые поля просто пропускаются — незаполненный Attack не ошибка.
-    /// </summary>
+    /// <summary>Снимает блокировку смерти — для возрождения.</summary>
+    public void ResetLock()
+    {
+        _locked = false;
+        _oneShot = false;
+        _current = "";
+        Play("idle", true);
+    }
+
     private void AddClip(AnimationLibrary library, string slot, Animation animation, bool loop)
     {
         if (animation == null)
@@ -175,10 +154,6 @@ public partial class PlayerAnimator : Node
         _slots.Add(slot);
     }
 
-    /// <summary>
-    /// Запускает клип с кроссфейдом. Повторный вызов того же клипа игнорируется,
-    /// иначе анимация перезапускалась бы каждый кадр и персонаж дёргался на месте.
-    /// </summary>
     private void Play(string slot, bool force = false)
     {
         if (!_slots.Contains(slot))
@@ -191,7 +166,6 @@ public partial class PlayerAnimator : Node
         _player.Play(LibraryName + "/" + slot, Blend);
     }
 
-    /// <summary>Разовое действие закончилось — разрешаем locomotion снова работать.</summary>
     private void OnAnimationFinished(StringName animationName)
     {
         if (!_oneShot)
@@ -201,11 +175,7 @@ public partial class PlayerAnimator : Node
         _current = "";
     }
 
-    /// <summary>
-    /// Переписывает адреса костных треков под реальный скелет модели.
-    /// Нужно, потому что анимации KayKit лежат отдельно от персонажа и путь
-    /// до скелета в файле анимаций может отличаться от пути в модели игрока.
-    /// </summary>
+    /// <summary>Подгоняет адреса костных треков под реальный скелет модели.</summary>
     private void RetargetLibrary(AnimationLibrary library)
     {
         Node root = _player.GetNodeOrNull<Node>(_player.RootNode);
@@ -227,7 +197,6 @@ public partial class PlayerAnimator : Node
                 string trackPath = animation.TrackGetPath(i).ToString();
                 int separator = trackPath.IndexOf(':');
 
-                // Нет двоеточия — это трек обычной ноды, его не трогаем.
                 if (separator < 0)
                     continue;
 
@@ -237,7 +206,6 @@ public partial class PlayerAnimator : Node
         }
     }
 
-    /// <summary>Ищет первый Skeleton3D в поддереве узла — обход в глубину.</summary>
     private static Skeleton3D FindSkeleton(Node node)
     {
         if (node is Skeleton3D skeleton)
