@@ -1,7 +1,10 @@
 [gd_scene format=3 uid="uid://b0rtosfoly3hx"]
 
+<<<<<<< Updated upstream
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4wyf3"]
 
+=======
+>>>>>>> Stashed changes
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rwgxs"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e5uuo"]
@@ -12,7 +15,10 @@
 transform = Transform3D(1.0000001, 0, 0, 0, 0.9999999, 0, 0, 0, 1.0000001, 0, 0, 0)
 use_collision = true
 size = Vector3(250, 0.5, 250)
+<<<<<<< Updated upstream
 material = SubResource("StandardMaterial3D_4wyf3")
+=======
+>>>>>>> Stashed changes
 
 [node name="walls" type="Node" parent="." unique_id=1531154161]
 
@@ -110,6 +116,17 @@ keep_aspect = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2807007, 3.7631645, -93.326645)
 omni_range = 43.469
 
+<<<<<<< Updated upstream
+=======
+[node name="OmniLight3D5" type="OmniLight3D" parent="light" unique_id=2143841819]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -81.69293, 3.7631645, -69.17348)
+omni_range = 43.469
+
+[node name="OmniLight3D6" type="OmniLight3D" parent="light" unique_id=1648609702]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.640755, 3.7631645, -80.859505)
+omni_range = 43.469
+
+>>>>>>> Stashed changes
 [node name="OmniLight3D2" type="OmniLight3D" parent="light" unique_id=47838427]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 89.663536, 8.648895, -2.7117538)
 omni_range = 43.469
