@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://1wkf4fx68s8a"]
 
-[ext_resource type="Script" uid="uid://b5lqrtq2m3h5b" path="res://Scripts/Player.cs" id="1_rpqav"]
+[ext_resource type="Script" uid="uid://b5lqrtq2m3h5b" path="res://Scripts/Player/Player.cs" id="1_rpqav"]
 [ext_resource type="PackedScene" uid="uid://cshhbnahxovd3" path="res://Assets/models/Characters_Players/gltf/Barbarian.glb" id="2_gntrk"]
-[ext_resource type="Script" uid="uid://dind0c0nwedtk" path="res://Scripts/PlayerAnimator.cs" id="3_gntrk"]
+[ext_resource type="Script" uid="uid://dind0c0nwedtk" path="res://Scripts/Player/PlayerAnimator.cs" id="3_gntrk"]
 [ext_resource type="Animation" uid="uid://2kgu6gsbrodc" path="res://Assets/animations/Generals/Idle_A.res" id="4_megsn"]
 [ext_resource type="Animation" uid="uid://be2kelepe2qs8" path="res://Assets/animations/movemant/Walking_A.res" id="5_yoq75"]
 [ext_resource type="Animation" uid="uid://b4kctfd6qxip3" path="res://Assets/animations/movemant/Running_A.res" id="6_ksbbd"]

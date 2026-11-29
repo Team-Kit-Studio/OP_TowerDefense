@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://daat3bdp1a8qw" path="res://Scripts/Levels/Game.cs" id="1_4n16r"]
 [ext_resource type="PackedScene" uid="uid://5c1mqt73dpe2" path="res://Scenes/Buildings/MainBase/main_base.tscn" id="2_4677a"]
-[ext_resource type="Script" uid="uid://c537pucm0odnr" path="res://Scripts/PlayersRelay.cs" id="3_4677a"]
+[ext_resource type="Script" uid="uid://c537pucm0odnr" path="res://Scripts/Core/PlayersRelay.cs" id="3_4677a"]
 
 [sub_resource type="Environment" id="Environment_v2477"]
 background_mode = 1
