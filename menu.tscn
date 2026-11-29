@@ -23,7 +23,7 @@ offset_left = 59.0
 offset_top = 153.0
 offset_right = 532.0
 offset_bottom = 250.0
-theme_override_colors/font_color = Color(0, 0.73901844, 0.8516124, 1)
+theme_override_colors/font_color = Color(0, 0.7372549, 0.8509804, 1)
 theme_override_font_sizes/font_size = 49
 text = "Одиночная игра"
 alignment = 0
@@ -93,6 +93,7 @@ theme_override_font_sizes/font_size = 49
 placeholder_text = "Игрок"
 
 [node name="MultiplayerScreen" type="Control" parent="." unique_id=826303450]
+visible = false
 anchors_preset = 0
 offset_right = 1152.0
 offset_bottom = 648.0
@@ -155,7 +156,6 @@ theme_override_font_sizes/font_size = 49
 text = "Ваш IP:"
 
 [node name="JoinScreen" type="Control" parent="." unique_id=1757416792]
-visible = false
 anchors_preset = 0
 offset_right = 1152.0
 offset_bottom = 648.0
@@ -208,10 +208,10 @@ alignment = 0
 
 [node name="Address" type="LineEdit" parent="JoinScreen" unique_id=1230110407]
 layout_mode = 0
-offset_left = 36.0
-offset_top = 269.0
-offset_right = 462.0
-offset_bottom = 345.0
+offset_left = 46.0
+offset_top = 276.0
+offset_right = 472.0
+offset_bottom = 352.0
 theme_override_font_sizes/font_size = 49
 placeholder_text = "IP Хоста"
 

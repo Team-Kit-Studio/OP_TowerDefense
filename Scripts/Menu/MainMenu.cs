@@ -7,27 +7,30 @@ using System.Net.Sockets;
 /// Три экрана переключаются через Visible, без смены сцен.
 /// Подключение к хосту только запоминается здесь — выполняется уже в игровой сцене.
 /// </summary>
-public partial class TestMenu : Control
+public partial class MainMenu : Control
 {
     private const string SingleScenePath = "res://Scenes/Levels/test.tscn";
     private const string GameScenePath = "res://Scenes/Levels/Game.tscn";
 
-    private VBoxContainer _main;
-    private VBoxContainer _multiplayer;
-    private VBoxContainer _join;
+    private Control _main;
+    private Control _multiplayer;
+    private Control _join;
     private Label _status;
     private Label _joinStatus;
     private LineEdit _address;
     private LineEdit _nicknameInput;
     private NetworkManager _network;
+    private string _localAddress = "127.0.0.1";
 
     public override void _Ready()
     {
         _network = NetworkManager.Instance;
+        _localAddress = GetLocalAddress();
 
-        _main = GetNode<VBoxContainer>("MainScreen");
-        _multiplayer = GetNode<VBoxContainer>("MultiplayerScreen");
-        _join = GetNode<VBoxContainer>("JoinScreen");
+        // Экраны теперь Control, а не VBoxContainer.
+        _main = GetNode<Control>("MainScreen");
+        _multiplayer = GetNode<Control>("MultiplayerScreen");
+        _join = GetNode<Control>("JoinScreen");
 
         Button singleBtn = GetNode<Button>("MainScreen/SinglePlayer");
         Button multiBtn = GetNode<Button>("MainScreen/Multiplayer");
@@ -43,7 +46,7 @@ public partial class TestMenu : Control
         _status = GetNode<Label>("MultiplayerScreen/Status");
         _joinStatus = GetNodeOrNull<Label>("JoinScreen/Status");
         _address = GetNode<LineEdit>("JoinScreen/Address");
-        _nicknameInput = GetNode<LineEdit>("MainScreen/HBoxContainer/NicknameInput");
+        _nicknameInput = GetNode<LineEdit>("MainScreen/NickName_Input/NicknameInput");
 
         singleBtn.Pressed += OnSinglePlayer;
         multiBtn.Pressed += OnMultiplayer;
@@ -57,6 +60,7 @@ public partial class TestMenu : Control
         backToMultiBtn.Pressed += OnBackFromJoin;
 
         _address.TextSubmitted += (_) => OnConnect();
+        _address.TextChanged += OnAddressChanged;
 
         if (_network != null)
         {
@@ -78,17 +82,43 @@ public partial class TestMenu : Control
         }
     }
 
-    private void ShowScreen(VBoxContainer screen)
+    private void ShowScreen(Control screen)
     {
         _main.Visible = screen == _main;
         _multiplayer.Visible = screen == _multiplayer;
         _join.Visible = screen == _join;
 
         if (screen == _multiplayer)
-            _status.Text = "Локальный IP: " + GetLocalAddress();
+            _status.Text = "Твой IP: " + _localAddress + " — сообщи его второму игроку";
 
-        if (screen == _join && _joinStatus != null)
-            _joinStatus.Text = "Введите адрес, который видит хост в своём меню";
+        if (screen == _join)
+            OnAddressChanged(_address.Text);
+    }
+
+    /// <summary>
+    /// Подсказка под полем адреса: показываем свой IP и отмечаем,
+    /// если введён именно он (это режим теста на одной машине).
+    /// </summary>
+    private void OnAddressChanged(string text)
+    {
+        if (_joinStatus == null)
+            return;
+
+        string trimmed = text.Trim();
+
+        if (trimmed.Length == 0)
+        {
+            _joinStatus.Text = "Твой IP: " + _localAddress + " — впиши адрес хоста, а не свой";
+            return;
+        }
+
+        if (trimmed == _localAddress || trimmed == "127.0.0.1" || trimmed == "localhost")
+        {
+            _joinStatus.Text = "Это твой собственный адрес — подойдёт для теста в двух окнах";
+            return;
+        }
+
+        _joinStatus.Text = "Подключимся к " + trimmed + "   (твой IP: " + _localAddress + ")";
     }
 
     private string ReadNickname()

@@ -116,7 +116,7 @@ public partial class Player : CharacterBody3D
     [ExportGroup("Смерть")]
 
     /// <summary>Путь к сцене главного меню.</summary>
-    [Export] public string MenuScenePath = "res://Scenes/Main_Menu/test_menu.tscn";
+    [Export] public string MenuScenePath = "res://Scenes/Main_Menu/Main_menu.tscn";
 
     /// <summary>Мёртв ли игрок. Владелец пишет, остальные играют анимацию смерти.</summary>
     [Export]

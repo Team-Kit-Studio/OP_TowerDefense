@@ -9,7 +9,7 @@ using Godot;
 public partial class Game : Node3D
 {
     /// <summary>Путь к сцене главного меню.</summary>
-    [Export] public string MenuScenePath = "res://Scenes/Main_Menu/test_menu.tscn";
+    [Export] public string MenuScenePath = "res://Scenes/Main_Menu/Main_menu.tscn";
 
     private NetworkManager _network;
     private Node3D _players;
