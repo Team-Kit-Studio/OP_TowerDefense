@@ -1,0 +1,125 @@
+[gd_scene format=3 uid="uid://1wkf4fx68s8a"]
+
+[ext_resource type="Script" uid="uid://b5lqrtq2m3h5b" path="res://Scripts/Player/Player.cs" id="1_rpqav"]
+[ext_resource type="PackedScene" uid="uid://cshhbnahxovd3" path="res://Assets/models/Characters_Players/gltf/Barbarian.glb" id="2_gntrk"]
+[ext_resource type="Script" uid="uid://dind0c0nwedtk" path="res://Scripts/Player/PlayerAnimator.cs" id="3_gntrk"]
+[ext_resource type="Animation" uid="uid://2kgu6gsbrodc" path="res://Assets/animations/Generals/Idle_A.res" id="4_megsn"]
+[ext_resource type="Animation" uid="uid://be2kelepe2qs8" path="res://Assets/animations/movemant/Walking_A.res" id="5_yoq75"]
+[ext_resource type="Animation" uid="uid://b4kctfd6qxip3" path="res://Assets/animations/movemant/Running_A.res" id="6_ksbbd"]
+[ext_resource type="Animation" uid="uid://bshs30iawi3sv" path="res://Assets/animations/movemant/Jump_Full_Short.res" id="7_glx4g"]
+[ext_resource type="Animation" uid="uid://ms38opivk8g2" path="res://Assets/animations/Generals/Throw.res" id="8_miouo"]
+[ext_resource type="Animation" uid="uid://ctjjln6k7pqh1" path="res://Assets/animations/Generals/Death_B.res" id="9_o3h8g"]
+[ext_resource type="Animation" uid="uid://5o23307t1m1a" path="res://Assets/animations/Generals/Hit_A.res" id="10_ji083"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_v2477"]
+height = 2.3014336
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_megsn"]
+radius = 0.2
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_5ixxa"]
+
+[node name="Player" type="CharacterBody3D" unique_id=44688009]
+script = ExtResource("1_rpqav")
+
+[node name="Model" parent="." unique_id=776462376 instance=ExtResource("2_gntrk")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1958230282]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.163836, 0)
+shape = SubResource("CapsuleShape3D_v2477")
+
+[node name="Head" type="Node3D" parent="." unique_id=1100600393]
+transform = Transform3D(1, 0, 0, 0, 0.99999994, 0, 0, 0, 0.99999994, 0, 1.6, 0)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="Head" unique_id=1094824899]
+shape = SubResource("SphereShape3D_megsn")
+spring_length = 0.0
+margin = 0.2
+
+[node name="Camera3D" type="Camera3D" parent="Head/SpringArm3D" unique_id=491396680]
+current = true
+
+[node name="PlacementRay" type="RayCast3D" parent="Head/SpringArm3D/Camera3D" unique_id=1755302346]
+target_position = Vector3(0, 0, -7)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1434232626]
+root_node = NodePath("../Model")
+libraries/ = SubResource("AnimationLibrary_5ixxa")
+
+[node name="Animator" type="Node" parent="." unique_id=748662865]
+script = ExtResource("3_gntrk")
+IdleAnimation = ExtResource("4_megsn")
+WalkAnimation = ExtResource("5_yoq75")
+RunAnimation = ExtResource("6_ksbbd")
+JumpAnimation = ExtResource("7_glx4g")
+AttackAnimation = ExtResource("8_miouo")
+DeathAnimation = ExtResource("9_o3h8g")
+HitAnimation = ExtResource("10_ji083")
+
+[node name="Nameplate" type="Label3D" parent="." unique_id=1424803626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+pixel_size = 0.007
+billboard = 1
+text = "Игрок"
+font_size = 40
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=778841574]
+
+[node name="HealthLabel" type="Label" parent="HUD" unique_id=1071869524]
+offset_left = 20.0
+offset_top = 48.0
+offset_right = 60.0
+offset_bottom = 71.0
+theme_override_font_sizes/font_size = 20
+text = "HP: 100 / 100"
+
+[node name="DeathScreen" type="Control" parent="HUD" unique_id=745771341]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="HUD/DeathScreen" unique_id=1041266741]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="VBoxContainer" parent="HUD/DeathScreen" unique_id=229358632]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="HUD/DeathScreen/Panel" unique_id=628366332]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 56
+text = "Ты Погиб"
+
+[node name="Respawn" type="Button" parent="HUD/DeathScreen/Panel" unique_id=129453390]
+custom_minimum_size = Vector2(320, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Возродиться"
+
+[node name="ToMenu" type="Button" parent="HUD/DeathScreen/Panel" unique_id=1846684547]
+custom_minimum_size = Vector2(320, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+text = "В Меню"
