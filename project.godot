@@ -13,7 +13,7 @@ config_version=5
 config/name="OP_Project_Game"
 run/main_scene="uid://b0rtosfoly3hx"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://Assets/icon.svg"
 
 [display]
 
