@@ -33,6 +33,8 @@ public partial class PlayerAnimator : Node
     [Export] public Animation AttackAnimation;
     [Export] public Animation DeathAnimation;
     [Export] public Animation HitAnimation;
+    [Export] public Animation SlashAnimation;
+    [Export] public Animation ThrustAnimation;
 
     private AnimationPlayer _player;
     private readonly HashSet<string> _slots = new HashSet<string>();
@@ -57,6 +59,8 @@ public partial class PlayerAnimator : Node
         AddClip(library, "attack", AttackAnimation, false);
         AddClip(library, "death", DeathAnimation, false);
         AddClip(library, "hit", HitAnimation, false);
+        AddClip(library, "slash", SlashAnimation, false);
+        AddClip(library, "thrust", ThrustAnimation, false);
 
         if (_slots.Count == 0)
             GD.PushWarning("PlayerAnimator: не назначен ни один клип");
@@ -121,6 +125,24 @@ public partial class PlayerAnimator : Node
     public void PlayHit()
     {
         PlayAction("hit");
+    }
+
+    /// <summary>Рубящий удар — свой клип, играется один раз.</summary>
+    public void PlaySlash()
+    {
+        PlayAction("slash");
+    }
+
+    /// <summary>Колющий удар — свой клип, играется один раз.</summary>
+    public void PlayThrust()
+    {
+        PlayAction("thrust");
+    }
+
+    /// <summary>Есть ли назначенный клип удара.</summary>
+    public bool HasAttack(int kind)
+    {
+        return _slots.Contains(kind == 0 ? "slash" : "thrust");
     }
 
     /// <summary>Смерть: проигрывает клип и блокирует возврат к ходьбе.</summary>

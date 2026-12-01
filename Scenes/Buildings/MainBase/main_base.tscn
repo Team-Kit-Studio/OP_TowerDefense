@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://5c1mqt73dpe2"]
 
 [ext_resource type="Script" uid="uid://cp1i80hax3eji" path="res://Scripts/Buildings/MainBaseScript.cs" id="1_4tw8g"]
-[ext_resource type="PackedScene" uid="uid://bpgqeew8alm8e" path="res://Assets/models/Buildings/Main_Base/assets/Minecart.gltf" id="2_rqf8c"]
+[ext_resource type="PackedScene" uid="uid://bpgqeew8alm8e" path="res://Assets/3d_models/Buildings/Main_Base/assets/Minecart.gltf" id="2_rqf8c"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8vpef"]
 size = Vector3(1.618042, 1.5458984, 1.9782715)

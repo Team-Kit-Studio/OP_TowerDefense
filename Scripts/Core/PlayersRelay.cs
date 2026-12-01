@@ -22,4 +22,19 @@ public partial class PlayersRelay : Node3D
 
         player.ApplyNetworkState(position, rotation, speed, onFloor, nickname, health, dead, hitId);
     }
+
+    /// <summary>Удар — событие редкое, шлём надёжно, а не в потоке состояния.</summary>
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = false,
+         TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    public void PushAttack(long peerId, int kind)
+    {
+        if (Multiplayer.GetRemoteSenderId() != peerId)
+            return;
+
+        Player player = GetNodeOrNull<Player>("Player_" + peerId);
+        if (player == null)
+            return;
+
+        player.PlayNetworkAttack(kind);
+    }
 }
