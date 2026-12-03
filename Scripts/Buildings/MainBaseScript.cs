@@ -1,13 +1,12 @@
 using Godot;
 
-/// <summary>
-/// Главная база. Урон наносит только сервер, остальным состояние приходит по RPC.
-/// </summary>
+/// <summary>Главная база. Урон наносит только сервер, состояние рассылается по RPC.</summary>
 public partial class MainBaseScript : StaticBody3D
 {
     [Signal] public delegate void BaseDestroyedEventHandler();
 
-    [Export] public int MaxHealth { get; set; } = 100;
+    [ExportSubgroup("Максимальное здоровье базы")]
+    [Export] public int MaxHealth { get; set; } = 500;
 
     private int _currentHealth;
     private bool _isDestroyed;
@@ -23,6 +22,8 @@ public partial class MainBaseScript : StaticBody3D
 
     public override void _Ready()
     {
+        AddToGroup("base");
+
         _currentHealth = MaxHealth;
         _isDestroyed = false;
         SyncHealth = _currentHealth;

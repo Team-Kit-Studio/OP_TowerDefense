@@ -1,0 +1,115 @@
+[gd_scene format=3 uid="uid://b33g8g577m6kr"]
+
+[ext_resource type="Script" uid="uid://c5by3iohnbgf8" path="res://Scripts/Mobs/Enemy.cs" id="1_kv8cg"]
+[ext_resource type="PackedScene" uid="uid://h17scosvlbim" path="res://Assets/3d_models/Characters/Characters_Mobs/models/Skeleton_Warrior.glb" id="1_y3uwl"]
+[ext_resource type="Script" uid="uid://dind0c0nwedtk" path="res://Scripts/Player/PlayerAnimator.cs" id="3_68100"]
+[ext_resource type="PackedScene" uid="uid://dpq6xxd612byb" path="res://Assets/3d_models/Characters/Characters_Mobs/Game_Assets/gltf/Skeleton_Axe.gltf" id="3_mw3pi"]
+[ext_resource type="Animation" uid="uid://d3d3cvofnl4qc" path="res://Assets/tres-animations/Generals/Idle_B.res" id="4_6a8vy"]
+[ext_resource type="Animation" uid="uid://ctjjln6k7pqh1" path="res://Assets/tres-animations/Generals/Death_B.res" id="4_quylv"]
+[ext_resource type="Animation" uid="uid://hkjipkkjf7di" path="res://Assets/tres-animations/Generals/Death_A.res" id="5_najv3"]
+[ext_resource type="Animation" uid="uid://5o23307t1m1a" path="res://Assets/tres-animations/Generals/Hit_A.res" id="6_lea48"]
+[ext_resource type="Animation" uid="uid://de7bkuafqdwt2" path="res://Assets/tres-animations/Generals/custom/attack_slash.res" id="7_quylv"]
+[ext_resource type="Animation" uid="uid://bwxqcxqlw0ud5" path="res://Assets/tres-animations/Generals/custom/attack_axe.res" id="8_j4802"]
+[ext_resource type="Animation" uid="uid://dm14fxcll8pvl" path="res://Assets/tres-animations/movemant/Walking_B.res" id="8_mw3pi"]
+[ext_resource type="Animation" uid="uid://cxjmui77r4w10" path="res://Assets/tres-animations/movemant/Running_B.res" id="9_j4802"]
+[ext_resource type="Animation" uid="uid://bshs30iawi3sv" path="res://Assets/tres-animations/movemant/Jump_Full_Short.res" id="10_ep4lm"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_v2477"]
+radius = 0.36
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_j4802"]
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_22aoo"]
+_data = {
+&"Death_A": ExtResource("5_najv3"),
+&"Death_B": ExtResource("4_quylv"),
+&"Hit_A": ExtResource("6_lea48"),
+&"Idle_B": ExtResource("4_6a8vy"),
+&"attack_axe": ExtResource("8_j4802"),
+&"attack_slash": ExtResource("7_quylv")
+}
+
+[node name="Enemy" type="CharacterBody3D" unique_id=1589566372 groups=["enemy"]]
+collision_layer = 2
+script = ExtResource("1_kv8cg")
+BaseDamage = 20
+AttackRange = 1.5
+AttackInterval = 2.0
+MoveSpeed = 3.5
+
+[node name="Model" parent="." unique_id=802022639 instance=ExtResource("1_y3uwl")]
+
+[node name="Rig_Medium" parent="Model" index="0" unique_id=771442994]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+
+[node name="Skeleton3D" parent="Model/Rig_Medium" index="0" unique_id=228278613]
+bones/1/position = Vector3(0, 0.39206383, 0)
+bones/2/rotation = Quaternion(-6.9388935e-18, 7.1054274e-15, 4.9303804e-32, 1)
+bones/3/rotation = Quaternion(8.271806e-25, 3.7252903e-09, -2.75506e-40, 1)
+bones/4/rotation = Quaternion(-0.5606276, 0.0468329, 0.7369308, 0.3747485)
+bones/5/rotation = Quaternion(6.5514767e-09, 4.575574e-08, 0.37637353, 0.9264681)
+bones/6/rotation = Quaternion(-3.002606e-08, -9.604189e-09, -0.026658088, 0.99964464)
+bones/6/scale = Vector3(1.0000001, 1.0000001, 1)
+bones/7/rotation = Quaternion(-0.21243736, 0.38411778, -0.14025739, 0.8874976)
+bones/8/position = Vector3(-5.138423e-10, 0.096125096, -0.057500005)
+bones/8/rotation = Quaternion(-6.2431266e-10, -3.9854977e-09, 0.7071068, 0.7071067)
+bones/8/scale = Vector3(1, 1.0000001, 1)
+bones/9/rotation = Quaternion(-0.6454688, -0.22356664, -0.6694536, 0.29192454)
+bones/10/rotation = Quaternion(1.2797038e-08, -6.278101e-08, -0.35859546, 0.9334931)
+bones/11/rotation = Quaternion(2.6357031e-11, 6.232488e-10, 0.026658094, 0.99964464)
+bones/11/scale = Vector3(1.0000001, 1, 1)
+bones/12/rotation = Quaternion(-0.2221493, -0.3458293, 0.18463314, 0.8927275)
+bones/13/position = Vector3(5.138494e-10, 0.096125126, -0.057500064)
+bones/13/rotation = Quaternion(-0.025259208, -0.0006135409, -0.5007622, 0.86521614)
+bones/13/scale = Vector3(1.0000001, 1, 1)
+bones/14/rotation = Quaternion(-5.8060785e-11, -0.031341746, -1.880125e-09, 0.99950874)
+bones/15/position = Vector3(0.17094508, 0.1135872, 1.5994095e-08)
+bones/15/rotation = Quaternion(0.99371517, 0.08371457, 0.073503785, 0.010918534)
+bones/16/rotation = Quaternion(0.19560215, 6.2622235e-08, -1.3223872e-07, 0.9806833)
+bones/17/rotation = Quaternion(-0.517564, -0.20949672, 0.04365487, 0.8284522)
+bones/18/rotation = Quaternion(0.00011178441, 0.92025787, -0.39131266, -2.5241658e-05)
+bones/18/scale = Vector3(0.99999994, 0.99999774, 1.0000024)
+bones/19/position = Vector3(-0.17094508, 0.11358732, 1.557549e-08)
+bones/19/rotation = Quaternion(0.99732214, -0.02945736, 0.031529266, 0.059048314)
+bones/20/rotation = Quaternion(0.27400807, -6.381294e-08, 1.9276067e-07, 0.9617274)
+bones/21/rotation = Quaternion(-0.5590395, 0.11451277, -0.00862763, 0.82115006)
+bones/22/rotation = Quaternion(-8.934892e-05, 0.9202217, -0.3913977, 2.0290998e-05)
+bones/22/scale = Vector3(1.0000002, 0.9999979, 1.0000024)
+
+[node name="head" parent="Model/Rig_Medium/Skeleton3D" index="0" unique_id=2136488001]
+transform = Transform3D(0.9980354, 3.762042e-09, -0.06265269, -3.7547627e-09, 0.99999994, 2.339173e-10, 0.06265269, 1.788229e-12, 0.9980354, -1.2530751e-31, 1.2278259, -8.934303e-18)
+
+[node name="WeaponSlot" type="BoneAttachment3D" parent="Model/Rig_Medium/Skeleton3D" index="10" unique_id=1957477111]
+transform = Transform3D(-0.00086708454, -0.345082, -0.93857163, -0.9999486, 0.009703308, -0.0026435207, 0.010019262, 0.93852186, -0.3450731, -0.42995656, 0.5364386, 0.048968866)
+bone_name = "handslot.r"
+bone_idx = 8
+
+[node name="Skeleton_Axe2" parent="Model/Rig_Medium/Skeleton3D/WeaponSlot" unique_id=1697331688 instance=ExtResource("3_mw3pi")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=797451586]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0162987, 0)
+shape = SubResource("CapsuleShape3D_v2477")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=244682931]
+root_node = NodePath("../Model")
+libraries/ = SubResource("AnimationLibrary_j4802")
+libraries/animations = SubResource("AnimationLibrary_22aoo")
+
+[node name="Animator" type="Node" parent="." unique_id=394100930]
+script = ExtResource("3_68100")
+IdleAnimation = ExtResource("4_6a8vy")
+WalkAnimation = ExtResource("8_mw3pi")
+RunAnimation = ExtResource("9_j4802")
+JumpAnimation = ExtResource("10_ep4lm")
+AttackAnimation = ExtResource("8_j4802")
+DeathAnimation = ExtResource("5_najv3")
+HitAnimation = ExtResource("6_lea48")
+
+[node name="HealthLabel" type="Label3D" parent="." unique_id=12563614]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5791547, 0)
+pixel_size = 0.009
+billboard = 1
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1909022887]
+
+[editable path="Model"]

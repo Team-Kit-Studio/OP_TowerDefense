@@ -8,33 +8,29 @@ public enum CameraView
 }
 
 /// <summary>
-/// Игрок: движение, два режима камеры, ник, здоровье, смерть,
-/// рубящий и колющий удар своими клипами с выпадом вперёд.
-/// Свой экземпляр рассылает состояние через PlayersRelay,
-/// чужие плавно догоняют присланную позицию.
+/// Игрок: движение, две камеры, руки и оружие в первом лице, ник, здоровье,
+/// смерть, удары с выпадом, урон по врагам, экран «хост вышел».
 /// </summary>
 public partial class Player : CharacterBody3D
 {
-    // ---------------------------------------------------------------
-    // ВЫПАД. Подобрано на глаз, правится прямо здесь.
-    // Delay + Time должно быть меньше соответствующего Lock,
-    // иначе управление вернётся раньше, чем закончится рывок.
-    //
-    //   больше Speed  — дальше летим
-    //   меньше Time   — резче и короче
-    //   больше Delay  — заметнее замах перед рывком
-    // ---------------------------------------------------------------
-
-    private const float SlashLungeSpeed = 6.0f;    // рубящий: шаг-врубание, ~1 метр
+    private const float SlashLungeSpeed = 6.0f;
     private const float SlashLungeDelay = 0.12f;
     private const float SlashLungeTime = 0.26f;
 
-    private const float ThrustLungeSpeed = 10.0f;  // колющий: выпад, ~2 метра
+    private const float ThrustLungeSpeed = 10.0f;
     private const float ThrustLungeDelay = 0.10f;
     private const float ThrustLungeTime = 0.24f;
 
-    private const float LungeFovKick = 7.0f;       // прибавка к обзору на рывке, градусы
-    private const float AirLungeScale = 0.6f;      // множитель выпада в воздухе
+    private const float LungeFovKick = 7.0f;
+    private const float AirLungeScale = 0.6f;
+
+    private const float HitDelaySlash = 0.28f;
+    private const float HitDelayThrust = 0.22f;
+    private const float HitReach = 1.6f;
+    private const float HitHeight = 1.0f;
+    private const uint EnemyLayer = 2;
+
+    private const string FpsPartsGroup = "fps_parts";
 
     [ExportGroup("Движение")]
 
@@ -151,6 +147,7 @@ public partial class Player : CharacterBody3D
                 _attackLock = 0.0f;
                 _lunging = false;
                 _lungeSpeedNow = 0.0f;
+                _hitPending = false;
 
                 if (_animator != null)
                     _animator.PlayDeath();
@@ -171,7 +168,7 @@ public partial class Player : CharacterBody3D
 
     [ExportGroup("Сеть")]
 
-    [ExportSubgroup("Жёсткость догона чужого игрока: 10 мягко, 30 резко")]
+    [ExportSubgroup("Жёсткость догона чужого игрока")]
     [Export(PropertyHint.Range, "4,40,1")]
     public float FollowStiffness = 22.0f;
 
@@ -202,16 +199,9 @@ public partial class Player : CharacterBody3D
         }
     }
 
-    /// <summary>Режим камеры сменился. true — третье лицо.</summary>
     [Signal] public delegate void ViewChangedEventHandler(bool thirdPerson);
-
-    /// <summary>Здоровье изменилось.</summary>
     [Signal] public delegate void HealthChangedEventHandler(int current, int max);
-
-    /// <summary>Игрок погиб.</summary>
     [Signal] public delegate void DiedEventHandler();
-
-    /// <summary>Начат удар. 0 — рубящий, 1 — колющий.</summary>
     [Signal] public delegate void AttackedEventHandler(int kind);
 
     private Node3D _head;
@@ -222,12 +212,17 @@ public partial class Player : CharacterBody3D
     private Label3D _nameplate;
     private Label _healthLabel;
     private Control _deathScreen;
+    private Label _deathTitle;
+    private Button _respawnButton;
     private PlayersRelay _relay;
+    private EnemiesRelay _enemyRelay;
+    private BoxShape3D _hitShape;
 
     private string _nickname = "";
     private int _health = 100;
     private bool _dead;
     private int _hitId;
+    private bool _hostLeft;
 
     private float _gravity;
     private float _pitch;
@@ -246,23 +241,22 @@ public partial class Player : CharacterBody3D
     private Vector3 _lungeDirection = Vector3.Forward;
     private float _fovKick;
 
+    private bool _hitPending;
+    private float _hitTimer;
+    private int _hitKind;
+
     private double _sendTimer;
     private Vector3 _netPosition;
     private float _netYaw;
     private bool _hasNetState;
 
-    public bool IsThirdPerson
-    {
-        get { return _view == CameraView.ThirdPerson; }
-    }
-
-    public bool IsDead
-    {
-        get { return _dead; }
-    }
+    public bool IsThirdPerson { get { return _view == CameraView.ThirdPerson; } }
+    public bool IsDead { get { return _dead; } }
 
     public override void _Ready()
     {
+        AddToGroup("player");
+
         _head = GetNodeOrNull<Node3D>("Head");
         _springArm = GetNodeOrNull<SpringArm3D>("Head/SpringArm3D");
         _camera = GetNodeOrNull<Camera3D>("Head/SpringArm3D/Camera3D");
@@ -272,13 +266,19 @@ public partial class Player : CharacterBody3D
         _healthLabel = GetNodeOrNull<Label>("HUD/HealthLabel");
         _deathScreen = GetNodeOrNull<Control>("HUD/DeathScreen");
         _relay = GetParent() as PlayersRelay;
+        _enemyRelay = GetTree().GetFirstNodeInGroup("enemies") as EnemiesRelay;
+
+        _hitShape = new BoxShape3D();
+        _hitShape.Size = new Vector3(1.6f, 1.4f, 2.0f);
 
         if (_deathScreen != null)
             _deathScreen.Visible = false;
 
-        Button respawnButton = GetNodeOrNull<Button>("HUD/DeathScreen/Panel/Respawn");
-        if (respawnButton != null)
-            respawnButton.Pressed += Respawn;
+        _respawnButton = GetNodeOrNull<Button>("HUD/DeathScreen/Panel/Respawn");
+        if (_respawnButton != null)
+            _respawnButton.Pressed += Respawn;
+
+        _deathTitle = GetNodeOrNull<Label>("HUD/DeathScreen/Panel/Title");
 
         Button toMenuButton = GetNodeOrNull<Button>("HUD/DeathScreen/Panel/ToMenu");
         if (toMenuButton != null)
@@ -302,7 +302,10 @@ public partial class Player : CharacterBody3D
             hud.Visible = mine;
 
         if (_camera != null)
+        {
             _camera.Current = mine;
+            _camera.Near = 0.05f;
+        }
 
         if (mine)
             Input.MouseMode = Input.MouseModeEnum.Captured;
@@ -315,6 +318,9 @@ public partial class Player : CharacterBody3D
             Nickname = NetworkManager.Instance != null ? NetworkManager.Instance.LocalNickname : "Игрок";
             Health = MaxHealth;
         }
+
+        if (NetworkManager.Instance != null)
+            NetworkManager.Instance.HostLeft += OnHostLeft;
 
         _gravity = ProjectSettings.GetSetting("physics/3d/default_gravity").AsSingle();
 
@@ -334,6 +340,9 @@ public partial class Player : CharacterBody3D
     {
         if (IsMultiplayerAuthority())
             Input.MouseMode = Input.MouseModeEnum.Visible;
+
+        if (NetworkManager.Instance != null)
+            NetworkManager.Instance.HostLeft -= OnHostLeft;
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -341,7 +350,7 @@ public partial class Player : CharacterBody3D
         if (!IsMultiplayerAuthority())
             return;
 
-        if (_dead)
+        if (_dead || _hostLeft)
             return;
 
         if (@event.IsActionPressed("attack_slash"))
@@ -350,7 +359,7 @@ public partial class Player : CharacterBody3D
         if (@event.IsActionPressed("attack_thrust"))
             Attack(1);
 
-        // Временная проверка HUD: K — получить 10 урона. Убрать, когда появятся враги.
+        // Временная проверка: K — получить 10 урона.
         if (@event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.K)
             TakeDamage(10);
 
@@ -386,7 +395,7 @@ public partial class Player : CharacterBody3D
 
         if (IsMultiplayerAuthority())
         {
-            if (!_dead)
+            if (!_dead && !_hostLeft)
             {
                 MovePlayer(dt);
                 NetSpeed = new Vector2(Velocity.X, Velocity.Z).Length();
@@ -395,6 +404,16 @@ public partial class Player : CharacterBody3D
             }
 
             BroadcastState(dt);
+
+            if (_hitPending)
+            {
+                _hitTimer -= dt;
+                if (_hitTimer <= 0.0f)
+                {
+                    _hitPending = false;
+                    ResolveHit();
+                }
+            }
         }
         else
         {
@@ -405,9 +424,15 @@ public partial class Player : CharacterBody3D
             _animator.UpdateLocomotion(NetSpeed, NetOnFloor);
     }
 
-    /// <summary>Физика своего игрока: гравитация, прыжок, выпад или обычный ввод.</summary>
     private void MovePlayer(float dt)
     {
+        if (_hostLeft)
+        {
+            Velocity = new Vector3(0.0f, Velocity.Y, 0.0f);
+            MoveAndSlide();
+            return;
+        }
+
         Vector3 velocity = Velocity;
 
         if (!IsOnFloor())
@@ -424,14 +449,13 @@ public partial class Player : CharacterBody3D
         if (useLunge)
         {
             lungeSpeed = UpdateLunge(dt);
-            useLunge = _lunging;   // рывок мог закончиться на этом кадре
+            useLunge = _lunging;
         }
 
         if (useLunge)
         {
             if (_lungeTime < _lungeDelay)
             {
-                // Замах: гасим инерцию, тело «садится» перед рывком.
                 float brake = Mathf.Clamp(18.0f * dt, 0.0f, 1.0f);
                 velocity.X = Mathf.Lerp(velocity.X, 0.0f, brake);
                 velocity.Z = Mathf.Lerp(velocity.Z, 0.0f, brake);
@@ -459,7 +483,6 @@ public partial class Player : CharacterBody3D
         Velocity = velocity;
         MoveAndSlide();
 
-        // Упёрлись в стену — рывок гасится, не толкаем стену весь клип.
         if (_lunging && IsOnWall())
         {
             _lunging = false;
@@ -467,7 +490,6 @@ public partial class Player : CharacterBody3D
         }
     }
 
-    /// <summary>Кривая выпада: короткий разгон, затем спад. Возвращает скорость на кадр.</summary>
     private float UpdateLunge(float dt)
     {
         _lungeTime += dt;
@@ -487,7 +509,6 @@ public partial class Player : CharacterBody3D
             return 0.0f;
         }
 
-        // 20% времени — резкий разгон, остальное — затухание.
         float curve = k < 0.2f ? k / 0.2f : Mathf.Pow(1.0f - (k - 0.2f) / 0.8f, 1.6f);
         float scale = IsOnFloor() ? 1.0f : AirLungeScale;
 
@@ -505,7 +526,6 @@ public partial class Player : CharacterBody3D
         _currentLength = Mathf.Lerp(_currentLength, target, weight);
         _springArm.SpringLength = _currentLength;
 
-        // Рывок слегка расширяет обзор — ощущение скорости.
         float kickTarget = 0.0f;
         if (_lunging && _lungePeak > 0.01f)
             kickTarget = LungeFovKick * Mathf.Clamp(_lungeSpeedNow / _lungePeak, 0.0f, 1.0f);
@@ -521,10 +541,9 @@ public partial class Player : CharacterBody3D
 
     // ---------- атаки ----------
 
-    /// <summary>Запускает удар своим клипом, выпад вперёд и рассылает остальным.</summary>
     public void Attack(int kind)
     {
-        if (_dead || _animator == null || _attackLock > 0.0f)
+        if (_dead || _hostLeft || _animator == null || _attackLock > 0.0f)
             return;
 
         if (!_animator.HasAttack(kind))
@@ -547,8 +566,6 @@ public partial class Player : CharacterBody3D
             _lungeDuration = ThrustLungeTime;
         }
 
-        // Направление фиксируем в момент удара: выпад — обязательство, не рулится.
-        // Жмёшь направление — летим туда, иначе прямо по взгляду.
         Vector2 steer = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
         Vector3 dir = steer.LengthSquared() > 0.01f
             ? GlobalTransform.Basis * new Vector3(steer.X, 0.0f, steer.Y)
@@ -561,13 +578,51 @@ public partial class Player : CharacterBody3D
         _lungeSpeedNow = 0.0f;
         _lunging = _lungePeak > 0.01f;
 
+        _hitKind = kind;
+        _hitTimer = kind == 0 ? HitDelaySlash : HitDelayThrust;
+        _hitPending = true;
+
         EmitSignal(SignalName.Attacked, kind);
 
         if (_relay != null)
             _relay.Rpc("PushAttack", Multiplayer.GetUniqueId(), kind);
     }
 
-    /// <summary>Проигрывает чужой удар. Вызывает ретранслятор.</summary>
+    private void ResolveHit()
+    {
+        if (_enemyRelay == null || _dead)
+            return;
+
+        PhysicsDirectSpaceState3D space = GetWorld3D().DirectSpaceState;
+        if (space == null)
+            return;
+
+        Vector3 origin = GlobalPosition
+            + (-GlobalTransform.Basis.Z) * HitReach
+            + Vector3.Up * HitHeight;
+
+        PhysicsShapeQueryParameters3D query = new PhysicsShapeQueryParameters3D();
+        query.Shape = _hitShape;
+        query.Transform = new Transform3D(GlobalTransform.Basis, origin);
+        query.CollisionMask = EnemyLayer;
+        query.CollideWithBodies = true;
+        query.CollideWithAreas = false;
+
+        Godot.Collections.Array<Godot.Collections.Dictionary> hits = space.IntersectShape(query, 8);
+
+        foreach (Godot.Collections.Dictionary hit in hits)
+        {
+            if (!hit.ContainsKey("collider"))
+                continue;
+
+            Enemy enemy = hit["collider"].AsGodotObject() as Enemy;
+            if (enemy == null || enemy.IsDead)
+                continue;
+
+            _enemyRelay.Rpc("RequestDamage", enemy.EnemyId, _hitKind, GlobalPosition);
+        }
+    }
+
     public void PlayNetworkAttack(int kind)
     {
         if (_animator == null)
@@ -581,10 +636,29 @@ public partial class Player : CharacterBody3D
 
     // ---------- здоровье и смерть ----------
 
-    /// <summary>Наносит урон. Пока только владелец; с врагами вызов пойдёт через сервер.</summary>
+    /// <summary>Локальный урон своему игроку.</summary>
     public void TakeDamage(int damage)
     {
-        if (damage <= 0 || _dead || !IsMultiplayerAuthority())
+        if (!IsMultiplayerAuthority())
+            return;
+
+        ApplyDamage(damage);
+    }
+
+    public void ReceiveNetworkDamage(int damage)
+    {
+        GD.Print("ReceiveNetworkDamage: damage=", damage, " мой=", IsMultiplayerAuthority());
+        
+        if (!IsMultiplayerAuthority())
+            return;
+
+        ApplyDamage(damage);
+    }
+
+    private void ApplyDamage(int damage)
+    {
+        GD.Print("ApplyDamage: ", damage, " мой=", IsMultiplayerAuthority(), " hp=", _health);
+        if (damage <= 0 || _dead || _hostLeft)
             return;
 
         Health -= damage;
@@ -602,7 +676,6 @@ public partial class Player : CharacterBody3D
         }
     }
 
-    /// <summary>Лечит. Пока только владелец.</summary>
     public void Heal(int amount)
     {
         if (amount <= 0 || _health <= 0 || _dead || !IsMultiplayerAuthority())
@@ -612,10 +685,9 @@ public partial class Player : CharacterBody3D
         EmitSignal(SignalName.HealthChanged, _health, MaxHealth);
     }
 
-    /// <summary>Возрождение: здоровье, позиция и снятие блокировок.</summary>
     public void Respawn()
     {
-        if (!IsMultiplayerAuthority())
+        if (!IsMultiplayerAuthority() || _hostLeft)
             return;
 
         NetDead = false;
@@ -626,7 +698,39 @@ public partial class Player : CharacterBody3D
         _lunging = false;
         _lungeSpeedNow = 0.0f;
         _fovKick = 0.0f;
+        _hitPending = false;
         EmitSignal(SignalName.HealthChanged, _health, MaxHealth);
+    }
+
+    /// <summary>Хост покинул мир: замораживаем игрока, экран без возрождения.</summary>
+    private void OnHostLeft()
+    {
+        if (_hostLeft)
+            return;
+
+        _hostLeft = true;
+        _hitPending = false;
+        _lunging = false;
+        _lungeSpeedNow = 0.0f;
+
+        if (_deathTitle != null)
+            _deathTitle.Text = "Хост вышел из игры";
+
+        if (_respawnButton != null)
+            _respawnButton.Visible = false;
+
+        ShowDeathScreen(true);
+    }
+        /// <summary>База разрушена: показываем экран смерти всем игрокам.</summary>
+    public void ShowLoseScreen()
+    {
+        if (_deathTitle != null)
+            _deathTitle.Text = "База разрушена";
+
+        if (_respawnButton != null)
+            _respawnButton.Visible = false;
+
+        ShowDeathScreen(true);
     }
 
     private void ShowDeathScreen(bool show)
@@ -647,11 +751,10 @@ public partial class Player : CharacterBody3D
 
     // ---------- сеть ----------
 
-    /// <summary>Отправляет своё состояние через ретранслятор.</summary>
     private void BroadcastState(float dt)
     {
         if (_relay == null)
-            return;   // одиночная игра — рассылать некому
+            return;
 
         _sendTimer += dt;
         if (_sendTimer < SendInterval)
@@ -663,7 +766,6 @@ public partial class Player : CharacterBody3D
             NetSpeed, NetOnFloor, Nickname, Health, NetDead, NetHitId);
     }
 
-    /// <summary>Запоминает цель, к которой чужой игрок плавно дойдёт.</summary>
     public void ApplyNetworkState(Vector3 position, Vector3 rotation, float speed, bool onFloor,
                                   string nickname, int health, bool dead, int hitId)
     {
@@ -679,7 +781,6 @@ public partial class Player : CharacterBody3D
         NetHitId = hitId;
     }
 
-    /// <summary>Чужой игрок: физикой не двигаем, плавно догоняем присланную позицию.</summary>
     private void FollowNetworkState(float dt)
     {
         if (!_hasNetState)
@@ -713,11 +814,39 @@ public partial class Player : CharacterBody3D
     {
         if (_model != null)
         {
-            bool hideBody = IsMultiplayerAuthority() && !IsThirdPerson;
-            SetModelShadowOnly(_model, hideBody);
+            bool fps = IsMultiplayerAuthority() && !IsThirdPerson;
+            ApplyFirstPerson(_model, fps, false);
         }
 
         EmitSignal(SignalName.ViewChanged, IsThirdPerson);
+    }
+
+    /// <summary>
+    /// В первом лице тело уходит в тень, руки и оружие (группа fps_parts) видимы.
+    /// Тень сохраняет силуэт всего тела.
+    /// </summary>
+    private static void ApplyFirstPerson(Node node, bool fps, bool inheritedKeep)
+    {
+        bool keep = inheritedKeep || node.IsInGroup(FpsPartsGroup);
+
+        if (node is MeshInstance3D mesh)
+        {
+            if (fps)
+            {
+                mesh.Visible = keep;
+                mesh.CastShadow = keep
+                    ? GeometryInstance3D.ShadowCastingSetting.On
+                    : GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
+            }
+            else
+            {
+                mesh.Visible = true;
+                mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
+            }
+        }
+
+        foreach (Node child in node.GetChildren())
+            ApplyFirstPerson(child, fps, keep);
     }
 
     private void UpdateNameplate()
@@ -745,18 +874,5 @@ public partial class Player : CharacterBody3D
             _healthLabel.Modulate = new Color(1.0f, 0.85f, 0.2f);
         else
             _healthLabel.Modulate = new Color(1.0f, 0.3f, 0.3f);
-    }
-
-    private static void SetModelShadowOnly(Node node, bool shadowOnly)
-    {
-        if (node is MeshInstance3D mesh)
-        {
-            mesh.CastShadow = shadowOnly
-                ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly
-                : GeometryInstance3D.ShadowCastingSetting.On;
-        }
-
-        foreach (Node child in node.GetChildren())
-            SetModelShadowOnly(child, shadowOnly);
     }
 }

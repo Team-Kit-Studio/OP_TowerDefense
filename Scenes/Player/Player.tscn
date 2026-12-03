@@ -140,20 +140,15 @@ script = ExtResource("1_rpqav")
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
 
 [node name="Skeleton3D" parent="Model/Rig_Medium" parent_id_path=PackedInt32Array(776462376, 931091568) index="0" unique_id=287622798]
-bones/1/position = Vector3(0, 0.39206383, 0)
 bones/1/rotation = Quaternion(-1.11122625e-10, 0.043157753, 2.5724098e-09, 0.9990683)
 bones/2/rotation = Quaternion(-6.938893e-18, 7.1054274e-15, 4.93038e-32, 1)
 bones/3/rotation = Quaternion(0.0050096647, 7.4377144e-09, 0.00043362536, 0.99998736)
 bones/3/scale = Vector3(1, 0.9999999, 1)
 bones/4/position = Vector3(0.21200737, 0.13413215, 8.216504e-08)
-bones/4/rotation = Quaternion(-0.6454687, -0.22356664, -0.6694537, 0.29192448)
-bones/5/position = Vector3(5.530607e-06, 0.24193555, -1.1942208e-07)
 bones/5/rotation = Quaternion(1.2797039e-08, -6.278101e-08, -0.35859546, 0.93349314)
-bones/5/scale = Vector3(1.0000004, 0.9999998, 1)
 bones/6/rotation = Quaternion(1.514567e-08, -7.3584383e-09, 0.0266581, 0.99964464)
 bones/6/scale = Vector3(1.0000001, 1, 1)
 bones/7/rotation = Quaternion(-0.2221493, -0.3458293, 0.18463314, 0.8927275)
-bones/7/scale = Vector3(0.99999976, 1.0000001, 1.0000004)
 bones/8/position = Vector3(5.138494e-10, 0.096125126, -0.057500005)
 bones/8/rotation = Quaternion(-8.856098e-09, 1.2217325e-08, -0.7071068, 0.7071067)
 bones/8/scale = Vector3(1, 1, 1)
@@ -172,19 +167,22 @@ bones/16/rotation = Quaternion(0.2629205, 6.508757e-08, -1.7385342e-07, 0.964817
 bones/17/rotation = Quaternion(-0.5301546, -0.11437367, 0.0418054, 0.8391109)
 bones/18/rotation = Quaternion(1.5364014e-05, 0.92026025, -0.39130703, -3.4204522e-06)
 bones/18/scale = Vector3(1.0000001, 0.9999975, 1.0000027)
-bones/19/position = Vector3(-0.17094508, 0.11358732, 1.557549e-08)
 bones/19/rotation = Quaternion(0.99732214, -0.02945736, 0.031529266, 0.059048314)
 bones/20/rotation = Quaternion(0.27400807, -6.381294e-08, 1.9276065e-07, 0.9617274)
 bones/21/rotation = Quaternion(-0.5590395, 0.11451277, -0.00862763, 0.82115006)
 bones/22/rotation = Quaternion(-8.934892e-05, 0.9202217, -0.3913977, 2.0290998e-05)
 bones/22/scale = Vector3(1.0000002, 0.9999979, 1.0000024)
 
+[node name="Barbarian_ArmLeft" parent="Model/Rig_Medium/Skeleton3D" index="0" unique_id=1388805535 groups=["fps_parts"]]
+
+[node name="Barbarian_ArmRight" parent="Model/Rig_Medium/Skeleton3D" index="1" unique_id=195400168 groups=["fps_parts"]]
+
 [node name="WeaponSlot" type="BoneAttachment3D" parent="Model/Rig_Medium/Skeleton3D" index="7" unique_id=1895443950]
-transform = Transform3D(3.2170587e-07, -0.2628629, -0.96483284, -0.9999989, 5.9604538e-08, 3.455576e-08, -1.9915684e-07, 0.96483266, -0.26286292, -0.42413202, 0.53559655, 0.081609584)
+transform = Transform3D(3.2170587e-07, -0.2628629, -0.96483284, -0.9999989, 5.9604538e-08, 3.455576e-08, -1.9915684e-07, 0.96483266, -0.26286292, -0.42413202, 0.54919606, 0.081609584)
 bone_name = "handslot.r"
 bone_idx = 14
 
-[node name="sword_1handed2" parent="Model/Rig_Medium/Skeleton3D/WeaponSlot" unique_id=569606520 instance=ExtResource("3_0kmp4")]
+[node name="sword_1handed2" parent="Model/Rig_Medium/Skeleton3D/WeaponSlot" unique_id=569606520 groups=["fps_parts"] instance=ExtResource("3_0kmp4")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1958230282]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.163836, 0)

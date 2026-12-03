@@ -1,25 +1,32 @@
 using Godot;
 
 /// <summary>
-/// Сетевая игровая сцена.
-/// Хост попадает сюда сразу после создания комнаты и мгновенно получает игрока.
-/// Клиент попадает сюда по запросу из меню, подключается и сообщает о готовности —
-/// только тогда сервер создаёт ему персонажа. Спавн идёт через RPC.
+/// Сетевая игровая сцена: спавн игроков, HUD, экран проигрыша.
+/// Хост создаёт себе игрока сразу, клиент — после ReportReady.
 /// </summary>
 public partial class Game : Node3D
 {
-    /// <summary>Путь к сцене главного меню.</summary>
+    [ExportSubgroup("Путь к сцене главного меню")]
     [Export] public string MenuScenePath = "res://Scenes/Main_Menu/Main_menu.tscn";
+
+    [ExportSubgroup("Путь к сцене проигрыша")]
+    [Export] public string LoseScenePath = "res://Scenes/Levels/Lose.tscn";
 
     private NetworkManager _network;
     private Node3D _players;
+    private MainBaseScript _base;
     private Label _status;
     private bool _joining;
+    private float _hudTimer;
 
     public override void _Ready()
     {
         _network = NetworkManager.Instance;
         _players = GetNode<Node3D>("Players");
+        _base = GetTree().GetFirstNodeInGroup("base") as MainBaseScript;
+
+        if (_base != null)
+            _base.BaseDestroyed += OnBaseDestroyed;
 
         CreateHud();
 
@@ -31,8 +38,6 @@ public partial class Game : Node3D
             _network.Closed += OnClosed;
         }
 
-        // Роль определяем по запросу из меню, а не по Multiplayer.IsServer():
-        // без сети IsServer() тоже возвращает true.
         if (_network != null && _network.JoinRequested)
         {
             _network.JoinRequested = false;
@@ -50,8 +55,6 @@ public partial class Game : Node3D
         }
         else
         {
-            // Хост уже поднял сервер в меню. Либо сцену открыли напрямую (F6) —
-            // тогда это одиночный запуск, и игрок создастся локально.
             SpawnPlayerFor(1);
         }
 
@@ -60,6 +63,9 @@ public partial class Game : Node3D
 
     public override void _ExitTree()
     {
+        if (_base != null)
+            _base.BaseDestroyed -= OnBaseDestroyed;
+
         Multiplayer.PeerDisconnected -= OnPeerDisconnected;
         Multiplayer.ConnectedToServer -= OnConnectedToServer;
 
@@ -71,18 +77,27 @@ public partial class Game : Node3D
         }
     }
 
+    public override void _Process(double delta)
+    {
+        _hudTimer -= (float)delta;
+        if (_hudTimer > 0.0f)
+            return;
+
+        _hudTimer = 0.25f;
+        UpdateHud();
+    }
+
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event.IsActionPressed("ui_cancel"))
         {
             if (_network != null && _network.IsActive)
-                _network.Leave();          // переход в меню сделает OnClosed
+                _network.Leave();
             else
                 GetTree().ChangeSceneToFile(MenuScenePath);
         }
     }
 
-    /// <summary>Соединение установлено — сообщаем серверу, что мы готовы к спавну.</summary>
     private void OnConnectedToServer()
     {
         RpcId(1, "ReportReady");
@@ -95,10 +110,6 @@ public partial class Game : Node3D
         GetTree().ChangeSceneToFile(MenuScenePath);
     }
 
-    /// <summary>
-    /// Клиент готов. Сервер отдаёт ему всех, кто уже в мире,
-    /// и создаёт его самого у всех участников.
-    /// </summary>
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = false,
          TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void ReportReady()
@@ -128,15 +139,12 @@ public partial class Game : Node3D
         if (_players.HasNode("Player_" + peerId))
             return;
 
-        // Слот считаем по числу уже созданных игроков, а не по peer id:
-        // у клиентов id — случайное большое число, а не 2, 3, 4.
         int slot = _players.GetChildCount();
         Vector3 position = new Vector3(slot * 2.0f, 1.0f, 0.0f);
 
         Rpc("SpawnPlayerRpc", peerId, position);
     }
 
-    /// <summary>Создаёт игрока одинаково на всех машинах: имя, права и позиция совпадают.</summary>
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
          TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void SpawnPlayerRpc(long peerId, Vector3 position)
@@ -154,8 +162,6 @@ public partial class Game : Node3D
         Node3D player = scene.Instantiate<Node3D>();
         player.Name = "Player_" + peerId;
         player.SetMultiplayerAuthority((int)peerId);
-
-        // Позиция локальная, относительно узла Players.
         player.Position = position;
         _players.AddChild(player);
     }
@@ -177,12 +183,33 @@ public partial class Game : Node3D
         UpdateHud();
     }
 
+    /// <summary>Свой собственный выход: уходим в меню. Выход хоста обрабатывает Player.</summary>
     private void OnClosed()
     {
         GetTree().ChangeSceneToFile(MenuScenePath);
     }
 
-    /// <summary>Достаёт peer id из имени узла вида Player_2.</summary>
+        /// <summary>База разрушена: показываем экран проигрыша всем игрокам.</summary>
+    private void OnBaseDestroyed()
+    {
+        if (!Multiplayer.IsServer())
+            return;
+
+        Rpc("ShowLoseScreenRpc");
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
+         TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowLoseScreenRpc()
+    {
+        foreach (Node node in _players.GetChildren())
+        {
+            Player player = node as Player;
+            if (player != null)
+                player.ShowLoseScreen();
+        }
+    }
+
     private static long ParseId(string nodeName)
     {
         int index = nodeName.LastIndexOf('_');
@@ -214,5 +241,11 @@ public partial class Game : Node3D
 
         string role = _joining ? "клиент" : "хост";
         _status.Text = "Ты " + role + " (id " + _network.LocalId + ")     игроков: " + _network.PlayerCount;
+
+        if (_base == null)
+            _base = GetTree().GetFirstNodeInGroup("base") as MainBaseScript;
+
+        if (_base != null)
+            _status.Text += "     База: " + _base.CurrentHealth + " / " + _base.MaxHealthValue;
     }
 }

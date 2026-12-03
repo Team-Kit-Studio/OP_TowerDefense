@@ -2,9 +2,8 @@ using Godot;
 using System.Collections.Generic;
 
 /// <summary>
-/// Сетевой менеджер (autoload). Локальный host-client:
-/// один игрок поднимает сервер, остальные подключаются по IP.
-/// Живёт на всех машинах по пути /root/NetworkManager.
+/// Сетевой менеджер (autoload). Локальный host-client.
+/// Closed — вышли мы сами, HostLeft — мир покинул хост.
 /// </summary>
 public partial class NetworkManager : Node
 {
@@ -15,19 +14,15 @@ public partial class NetworkManager : Node
     [Signal] public delegate void LobbyChangedEventHandler();
     [Signal] public delegate void JoinFailedEventHandler();
     [Signal] public delegate void ClosedEventHandler();
+    [Signal] public delegate void HostLeftEventHandler();
 
     public static NetworkManager Instance { get; private set; }
 
     private readonly List<long> _peers = new List<long>();
     private bool _active;
 
-    /// <summary>Ник текущего игрока. Заполняется в меню до старта игры.</summary>
     public string LocalNickname = "Игрок";
-
-    /// <summary>Адрес хоста. Подключение выполняется уже из игровой сцены.</summary>
     public string PendingAddress = "127.0.0.1";
-
-    /// <summary>Меню попросило подключиться. Сбрасывается в игровой сцене.</summary>
     public bool JoinRequested;
 
     public bool IsActive { get { return _active; } }
@@ -44,7 +39,6 @@ public partial class NetworkManager : Node
         Multiplayer.ServerDisconnected += OnServerDisconnected;
     }
 
-    /// <summary>Поднимает сервер и делает нас хостом. Хост всегда имеет id 1.</summary>
     public Error HostGame()
     {
         ENetMultiplayerPeer peer = new ENetMultiplayerPeer();
@@ -65,7 +59,6 @@ public partial class NetworkManager : Node
         return Error.Ok;
     }
 
-    /// <summary>Подключается к хосту. Результат придёт сигналами.</summary>
     public Error JoinGame(string address)
     {
         ENetMultiplayerPeer peer = new ENetMultiplayerPeer();
@@ -81,14 +74,33 @@ public partial class NetworkManager : Node
         return Error.Ok;
     }
 
-    /// <summary>Закрывает соединение и возвращает игру в офлайн.</summary>
+    /// <summary>Покидаем мир. Хост сначала предупреждает клиентов, потом закрывает peer.</summary>
     public void Leave()
     {
+        if (Multiplayer.IsServer())
+            Rpc("HostLeavingRpc");
+
+        ClosePeerDeferred();
+    }
+
+    private async void ClosePeerDeferred()
+    {
+        // Даём прощальному пакету уйти до закрытия соединения.
+        await ToSignal(GetTree().CreateTimer(0.15), "timeout");
+
         Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer();
         _active = false;
         JoinRequested = false;
         _peers.Clear();
         EmitSignal(SignalName.Closed);
+    }
+
+    /// <summary>Хост уходит из мира: клиенты показывают экран сразу, не дожидаясь таймаута.</summary>
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = false,
+         TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void HostLeavingRpc()
+    {
+        EmitSignal(SignalName.HostLeft);
     }
 
     private void OnPeerConnected(long id)
@@ -113,13 +125,11 @@ public partial class NetworkManager : Node
         EmitSignal(SignalName.LobbyChanged);
     }
 
-    // Список id передаём строкой через запятую — просто и без возни с типами Variant.
     private void BroadcastLobby()
     {
         Rpc("UpdateLobby", string.Join(",", _peers));
     }
 
-    /// <summary>Хост рассылает актуальный список игроков всем клиентам.</summary>
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = false,
          TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void UpdateLobby(string packed)
@@ -144,13 +154,14 @@ public partial class NetworkManager : Node
         EmitSignal(SignalName.JoinFailed);
     }
 
+    /// <summary>Соединение оборвалось само: хост закрыл игру или пропал.</summary>
     private void OnServerDisconnected()
     {
-        GD.PushWarning("NetworkManager: хост закрыл игру");
+        GD.PushWarning("NetworkManager: соединение с хостом потеряно");
         Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer();
         _active = false;
         JoinRequested = false;
         _peers.Clear();
-        EmitSignal(SignalName.Closed);
+        EmitSignal(SignalName.HostLeft);
     }
 }

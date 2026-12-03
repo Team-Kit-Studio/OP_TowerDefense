@@ -2,25 +2,22 @@ using Godot;
 using System.Collections.Generic;
 
 /// <summary>
-/// Переводчик «состояние игрока → анимация».
-/// Игрок сообщает только скорость и наличие опоры, а этот узел решает,
-/// какой клип проиграть. Клипы назначаются перетаскиванием .res в инспекторе.
+/// Переводчик «состояние персонажа → анимация» для игрока и врагов.
+/// Каждый персонаж работает со своей копией клипа.
 /// </summary>
 public partial class PlayerAnimator : Node
 {
-    /// <summary>
-    /// Путь к AnimationPlayer. У того Root Node должен указывать на ../Model.
-    /// </summary>
+    [ExportSubgroup("Путь к AnimationPlayer, у того Root Node = ../Model")]
     [Export] public NodePath TargetPath = "../AnimationPlayer";
 
-    /// <summary>Имя библиотеки. Полное имя клипа получается вида kaykit/idle.</summary>
+    [ExportSubgroup("Имя библиотеки: полное имя клипа вида kaykit/idle")]
     [Export] public string LibraryName = "kaykit";
 
-    /// <summary>Длительность плавного перехода между клипами, секунды.</summary>
+    [ExportSubgroup("Плавный переход между клипами, сек")]
     [Export(PropertyHint.Range, "0,0.5,0.01")]
     public float Blend = 0.15f;
 
-    /// <summary>Скорость, начиная с которой игрок считается бегущим.</summary>
+    [ExportSubgroup("Скорость, с которой считается бег")]
     [Export(PropertyHint.Range, "1,15,0.1")]
     public float RunThreshold = 5.2f;
 
@@ -68,8 +65,21 @@ public partial class PlayerAnimator : Node
         if (_player.HasAnimationLibrary(LibraryName))
             _player.RemoveAnimationLibrary(LibraryName);
 
-        _player.AddAnimationLibrary(LibraryName, library);
+        List<StringName> existing = new List<StringName>();
+        foreach (StringName libName in _player.GetAnimationLibraryList())
+            existing.Add(libName);
+
+        foreach (StringName libName in existing)
+        {
+            if (libName.ToString() != LibraryName)
+                _player.RemoveAnimationLibrary(libName);
+        }
+
         RetargetLibrary(library);
+        foreach (StringName animationName in library.GetAnimationList())
+            NormalizeRotations(library.GetAnimation(animationName));
+
+        _player.AddAnimationLibrary(LibraryName, library);
 
         _player.AnimationFinished += OnAnimationFinished;
         Play("idle", true);
@@ -81,7 +91,6 @@ public partial class PlayerAnimator : Node
             _player.AnimationFinished -= OnAnimationFinished;
     }
 
-    /// <summary>Игрок вызывает каждый физический кадр, в том числе для чужих игроков.</summary>
     public void UpdateLocomotion(float speed, bool onFloor)
     {
         if (_player == null || _locked || _oneShot)
@@ -110,7 +119,6 @@ public partial class PlayerAnimator : Node
         }
     }
 
-    /// <summary>Разовое действие поверх движения.</summary>
     public void PlayAction(string slot)
     {
         if (_player == null || _locked || !_slots.Contains(slot))
@@ -121,31 +129,32 @@ public partial class PlayerAnimator : Node
         Play(slot, true);
     }
 
-    /// <summary>Реакция на урон.</summary>
     public void PlayHit()
     {
         PlayAction("hit");
     }
 
-    /// <summary>Рубящий удар — свой клип, играется один раз.</summary>
     public void PlaySlash()
     {
         PlayAction("slash");
     }
 
-    /// <summary>Колющий удар — свой клип, играется один раз.</summary>
     public void PlayThrust()
     {
         PlayAction("thrust");
     }
 
-    /// <summary>Есть ли назначенный клип удара.</summary>
     public bool HasAttack(int kind)
     {
         return _slots.Contains(kind == 0 ? "slash" : "thrust");
     }
 
-    /// <summary>Смерть: проигрывает клип и блокирует возврат к ходьбе.</summary>
+    /// <summary>Занят разовым действием или смертью — поверх нельзя накладывать позу удержания.</summary>
+    public bool IsBusy
+    {
+        get { return _oneShot || _locked; }
+    }
+
     public void PlayDeath()
     {
         if (_player == null)
@@ -157,7 +166,6 @@ public partial class PlayerAnimator : Node
         Play("death", true);
     }
 
-    /// <summary>Снимает блокировку смерти — для возрождения.</summary>
     public void ResetLock()
     {
         _locked = false;
@@ -171,8 +179,10 @@ public partial class PlayerAnimator : Node
         if (animation == null)
             return;
 
-        animation.LoopMode = loop ? Animation.LoopModeEnum.Linear : Animation.LoopModeEnum.None;
-        library.AddAnimation(slot, animation);
+        Animation copy = (Animation)animation.Duplicate();
+        copy.LoopMode = loop ? Animation.LoopModeEnum.Linear : Animation.LoopModeEnum.None;
+
+        library.AddAnimation(slot, copy);
         _slots.Add(slot);
     }
 
@@ -190,17 +200,20 @@ public partial class PlayerAnimator : Node
 
     private void OnAnimationFinished(StringName animationName)
     {
-        if (!_oneShot)
-            return;
-
-        _oneShot = false;
-        _current = "";
+        if (_oneShot)
+        {
+            _oneShot = false;
+            _current = "";
+        }
     }
 
-    /// <summary>Подгоняет адреса костных треков под реальный скелет модели.</summary>
+    /// <summary>Ретаргет только костных дорожек: value-дорожки (visible и т.п.) не трогаем.</summary>
     private void RetargetLibrary(AnimationLibrary library)
     {
         Node root = _player.GetNodeOrNull<Node>(_player.RootNode);
+        if (root == null)
+            root = GetParent();
+
         if (root == null)
             return;
 
@@ -215,7 +228,12 @@ public partial class PlayerAnimator : Node
             Animation animation = library.GetAnimation(animationName);
             for (int i = 0; i < animation.GetTrackCount(); i++)
             {
-                // Путь костного трека выглядит как "Skeleton3D:Hips".
+                Animation.TrackType type = animation.TrackGetType(i);
+                if (type != Animation.TrackType.Position3D &&
+                    type != Animation.TrackType.Rotation3D &&
+                    type != Animation.TrackType.Scale3D)
+                    continue;
+
                 string trackPath = animation.TrackGetPath(i).ToString();
                 int separator = trackPath.IndexOf(':');
 
@@ -224,6 +242,27 @@ public partial class PlayerAnimator : Node
 
                 string boneName = trackPath.Substring(separator + 1);
                 animation.TrackSetPath(i, new NodePath(skeletonPath + ":" + boneName));
+            }
+        }
+    }
+
+    /// <summary>Нормализует кватернионы поворотных дорожек: битый ключ схлопывает меш.</summary>
+    private static void NormalizeRotations(Animation animation)
+    {
+        for (int i = 0; i < animation.GetTrackCount(); i++)
+        {
+            if (animation.TrackGetType(i) != Animation.TrackType.Rotation3D)
+                continue;
+
+            int count = animation.TrackGetKeyCount(i);
+            for (int k = 0; k < count; k++)
+            {
+                Quaternion rotation = animation.TrackGetKeyValue(i, k).AsQuaternion();
+
+                if (rotation.LengthSquared() < 0.000001f)
+                    animation.TrackSetKeyValue(i, k, Quaternion.Identity);
+                else
+                    animation.TrackSetKeyValue(i, k, rotation.Normalized());
             }
         }
     }

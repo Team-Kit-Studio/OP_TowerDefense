@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://cqdqwnfyptbdw"]
+
+[ext_resource type="Script" uid="uid://5j4qxrc6vj1e" path="res://Scripts/Mobs/Arrow.cs" id="1_vb6eb"]
+[ext_resource type="PackedScene" uid="uid://bx7lojd4kc5pw" path="res://Assets/3d_models/Characters/Characters_Mobs/Game_Assets/gltf/Skeleton_Arrow.gltf" id="2_revsr"]
+
+[node name="Arrow" type="Node3D" unique_id=1864995907]
+script = ExtResource("1_vb6eb")
+
+[node name="Skeleton_Arrow2" parent="." unique_id=1152971480 instance=ExtResource("2_revsr")]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
