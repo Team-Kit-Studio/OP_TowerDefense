@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://rlmne4qnkhg8"]
+
+[node name="GameMenu" type="Control" unique_id=956889019]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="Panel" parent="." unique_id=1293399391]
+layout_mode = 0
+offset_right = 397.0
+offset_bottom = 645.0
+
+[node name="BackToGameButton" type="Button" parent="Panel" unique_id=357128195]
+layout_mode = 0
+offset_left = 22.0
+offset_top = 28.0
+offset_right = 171.0
+offset_bottom = 59.0
+text = "Вернуться к игре"
+alignment = 0
+
+[node name="OutToMenuButton" type="Button" parent="Panel" unique_id=1405564166]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 541.0
+offset_right = 171.0
+offset_bottom = 572.0
+theme_override_colors/font_color = Color(0.8235294, 0.12156863, 0.24313726, 1)
+text = "Выйти в меню"
+alignment = 0
+
+[node name="QuitTheGameButton" type="Button" parent="Panel" unique_id=1849753616]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 582.0
+offset_right = 170.0
+offset_bottom = 613.0
+theme_override_colors/font_color = Color(0.82487804, 0.122828506, 0.24460503, 1)
+text = "Выйти из игры"
+alignment = 0
+
+[node name="InstructionLabel" type="Label" parent="Panel" unique_id=1926486255]
+layout_mode = 0
+offset_left = 193.0
+offset_top = 10.0
+offset_right = 389.0
+offset_bottom = 163.0
+text = "Управление:
+W,A,S,D - Передвижение
+Space - Прыжок
+ЛКМ - Рубящий удар
+ПКМ - Тыкающий удар
+V - Смена перспективы"
+horizontal_alignment = 1
