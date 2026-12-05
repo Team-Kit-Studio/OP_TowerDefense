@@ -2,7 +2,9 @@
 
 [ext_resource type="Script" uid="uid://daat3bdp1a8qw" path="res://Scripts/Levels/Game.cs" id="1_4n16r"]
 [ext_resource type="PackedScene" uid="uid://5c1mqt73dpe2" path="res://Scenes/Buildings/MainBase/main_base.tscn" id="2_4677a"]
+[ext_resource type="PackedScene" uid="uid://rlmne4qnkhg8" path="res://Scenes/Menu/GameMenu.tscn" id="2_ulx5c"]
 [ext_resource type="Script" uid="uid://c537pucm0odnr" path="res://Scripts/Core/PlayersRelay.cs" id="3_4677a"]
+[ext_resource type="PackedScene" uid="uid://dq81bbht11wc0" path="res://Scenes/Menu/lose_menu.tscn" id="3_j8ai1"]
 [ext_resource type="Script" uid="uid://yh1ua1nhm6k1" path="res://Scripts/Core/EnemiesRelay.cs" id="4_ujner"]
 [ext_resource type="PackedScene" uid="uid://b33g8g577m6kr" path="res://Scenes/Mobs/EnemySwordsman.tscn" id="5_dobmf"]
 [ext_resource type="Script" uid="uid://df10lbwujgmjq" path="res://Scripts/Mobs/EnemySpawner.cs" id="5_r3we0"]
@@ -40,6 +42,9 @@ point_count = 16
 
 [node name="Test_Game" type="Node3D" unique_id=2078631919]
 script = ExtResource("1_4n16r")
+MenuScenePath = "res://Scenes/Menu/Main_menu.tscn"
+PauseMenuScene = ExtResource("2_ulx5c")
+LoseMenuScene = ExtResource("3_j8ai1")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1335427750]
 transform = Transform3D(0.8660254, 0.35355338, -0.35355338, 0, 0.70710677, 0.70710677, 0.5, -0.6123724, 0.6123724, 0, 0, 0)

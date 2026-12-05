@@ -1,32 +1,59 @@
 using Godot;
+using System.Collections.Generic;
 
 /// <summary>
-/// Сетевая игровая сцена: спавн игроков, HUD, экран проигрыша.
-/// Хост создаёт себе игрока сразу, клиент — после ReportReady.
+/// Игровая сцена: один мир, сеть включается из игрового меню.
+/// Esc — игровое меню, база разрушена — меню проигрыша,
+/// перезапуск по подтверждению всех игроков.
 /// </summary>
 public partial class Game : Node3D
 {
     [ExportSubgroup("Путь к сцене главного меню")]
     [Export] public string MenuScenePath = "res://Scenes/Main_Menu/Main_menu.tscn";
 
-    [ExportSubgroup("Путь к сцене проигрыша")]
-    [Export] public string LoseScenePath = "res://Scenes/Levels/Lose.tscn";
+    [ExportSubgroup("Сцена игрового меню (Esc)")]
+    [Export] public PackedScene PauseMenuScene;
+
+    [ExportSubgroup("Сцена меню проигрыша")]
+    [Export] public PackedScene LoseMenuScene;
 
     private NetworkManager _network;
     private Node3D _players;
     private MainBaseScript _base;
     private Label _status;
+    private CanvasLayer _menuLayer;
+
+    private GameMenu _pauseMenu;
+    private LoseMenu _loseMenu;
+    private bool _pauseOpen;
+    private bool _loseOpen;
+    private bool _hostLeft;
     private bool _joining;
     private float _hudTimer;
 
+    private readonly HashSet<long> _restartVotes = new HashSet<long>();
+
+    /// <summary>Открыто игровое меню или меню проигрыша — ввод игрока блокируется.</summary>
+    public bool IsMenuOpen
+    {
+        get { return _pauseOpen || _loseOpen; }
+    }
+
     public override void _Ready()
     {
+        AddToGroup("game");
+
         _network = NetworkManager.Instance;
         _players = GetNode<Node3D>("Players");
         _base = GetTree().GetFirstNodeInGroup("base") as MainBaseScript;
 
         if (_base != null)
             _base.BaseDestroyed += OnBaseDestroyed;
+
+        _menuLayer = new CanvasLayer();
+        _menuLayer.Name = "MenuLayer";
+        _menuLayer.Layer = 10;
+        AddChild(_menuLayer);
 
         CreateHud();
 
@@ -36,10 +63,12 @@ public partial class Game : Node3D
         {
             _network.LobbyChanged += UpdateHud;
             _network.Closed += OnClosed;
+            _network.HostLeft += OnHostLeft;
         }
 
         if (_network != null && _network.JoinRequested)
         {
+            // Первое подключение из главного меню.
             _network.JoinRequested = false;
             _joining = true;
 
@@ -53,8 +82,15 @@ public partial class Game : Node3D
                 GetTree().ChangeSceneToFile(MenuScenePath);
             }
         }
+        else if (_network != null && _network.IsActive && !Multiplayer.IsServer())
+        {
+            // Клиент после перезапуска: соединение живо, пересоздаём мир.
+            _joining = true;
+            RpcId(1, "ReportReady");
+        }
         else
         {
+            // Одиночный мир или хост (в том числе после перезапуска).
             SpawnPlayerFor(1);
         }
 
@@ -73,6 +109,7 @@ public partial class Game : Node3D
         {
             _network.LobbyChanged -= UpdateHud;
             _network.Closed -= OnClosed;
+            _network.HostLeft -= OnHostLeft;
             _network.JoinFailed -= OnJoinFailed;
         }
     }
@@ -87,16 +124,193 @@ public partial class Game : Node3D
         UpdateHud();
     }
 
-    public override void _UnhandledInput(InputEvent @event)
+    /// <summary>Esc обрабатываем до GUI, иначе сфокусированная кнопка съедает клавишу.</summary>
+    public override void _Input(InputEvent @event)
     {
         if (@event.IsActionPressed("ui_cancel"))
         {
-            if (_network != null && _network.IsActive)
-                _network.Leave();
-            else
-                GetTree().ChangeSceneToFile(MenuScenePath);
+            TogglePauseMenu();
+            GetViewport().SetInputAsHandled();
         }
     }
+
+    // ---------- игровое меню ----------
+
+    public void TogglePauseMenu()
+    {
+        if (_loseOpen || _hostLeft)
+            return;
+
+        if (_pauseOpen)
+            ClosePauseMenu();
+        else
+            OpenPauseMenu();
+    }
+
+    private void OpenPauseMenu()
+    {
+        if (PauseMenuScene == null)
+        {
+            GD.PushWarning("Game: не назначена сцена игрового меню");
+            return;
+        }
+
+        if (_pauseMenu == null)
+        {
+            _pauseMenu = PauseMenuScene.Instantiate<GameMenu>();
+            _pauseMenu.OwnerGame = this;
+            _menuLayer.AddChild(_pauseMenu);
+        }
+
+        _pauseMenu.Visible = true;
+        _pauseOpen = true;
+        UpdateMouseMode();
+    }
+
+    public void ClosePauseMenu()
+    {
+        if (_pauseMenu != null)
+            _pauseMenu.Visible = false;
+
+        _pauseOpen = false;
+        UpdateMouseMode();
+    }
+
+    // ---------- меню проигрыша ----------
+
+    private void OnBaseDestroyed()
+    {
+        if (!Multiplayer.IsServer())
+            return;
+
+        Rpc("ShowLoseRpc");
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
+         TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowLoseRpc()
+    {
+        ClosePauseMenu();
+
+        if (LoseMenuScene == null)
+        {
+            GD.PushWarning("Game: не назначена сцена меню проигрыша");
+            return;
+        }
+
+        if (_loseMenu == null)
+        {
+            _loseMenu = LoseMenuScene.Instantiate<LoseMenu>();
+            _loseMenu.OwnerGame = this;
+            _menuLayer.AddChild(_loseMenu);
+        }
+
+        _loseMenu.Visible = true;
+        _loseOpen = true;
+        UpdateMouseMode();
+        BroadcastRestartStatus();
+    }
+
+    // ---------- перезапуск по согласию всех ----------
+
+    public void ConfirmRestart()
+    {
+        if (Multiplayer.IsServer())
+            AddRestartVote(1);
+        else
+            RpcId(1, "ConfirmRestartRpc");
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = false,
+         TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ConfirmRestartRpc()
+    {
+        if (!Multiplayer.IsServer())
+            return;
+
+        AddRestartVote(Multiplayer.GetRemoteSenderId());
+    }
+
+    private void AddRestartVote(long peerId)
+    {
+        _restartVotes.Add(peerId);
+        BroadcastRestartStatus();
+
+        if (_restartVotes.Count >= _players.GetChildCount())
+            Rpc("RestartWorldRpc");
+    }
+
+    private void BroadcastRestartStatus()
+    {
+        if (Multiplayer.IsServer())
+            Rpc("UpdateRestartStatusRpc", _restartVotes.Count, _players.GetChildCount());
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
+         TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void UpdateRestartStatusRpc(int votes, int total)
+    {
+        if (_loseMenu != null)
+            _loseMenu.SetStatus(votes, total);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
+         TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void RestartWorldRpc()
+    {
+        string path = GetTree().CurrentScene.SceneFilePath;
+        GetTree().CallDeferred("change_scene_to_file", path);
+    }
+
+    // ---------- выход ----------
+
+    public void LeaveToMenu()
+    {
+        if (_network != null && _network.IsActive)
+            _network.Leave();
+        else
+            GetTree().ChangeSceneToFile(MenuScenePath);
+    }
+
+    public void QuitGame()
+    {
+        GetTree().Quit();
+    }
+
+    private void OnHostLeft()
+    {
+        _hostLeft = true;
+        ClosePauseMenu();
+        UpdateMouseMode();
+    }
+
+    private void OnClosed()
+    {
+        GetTree().ChangeSceneToFile(MenuScenePath);
+    }
+
+    // ---------- мышь ----------
+
+    private Player LocalPlayer()
+    {
+        foreach (Node node in GetTree().GetNodesInGroup("player"))
+        {
+            Player player = node as Player;
+            if (player != null && player.GetMultiplayerAuthority() == Multiplayer.GetUniqueId())
+                return player;
+        }
+        return null;
+    }
+
+    private void UpdateMouseMode()
+    {
+        Player local = LocalPlayer();
+        bool blocked = _pauseOpen || _loseOpen || _hostLeft || (local != null && local.IsDead);
+
+        Input.MouseMode = blocked ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+    }
+
+    // ---------- спавн игроков ----------
 
     private void OnConnectedToServer()
     {
@@ -178,36 +392,13 @@ public partial class Game : Node3D
     private void OnPeerDisconnected(long id)
     {
         if (Multiplayer.IsServer())
+        {
             Rpc("RemovePlayerRpc", id);
+            _restartVotes.Remove(id);
+            BroadcastRestartStatus();
+        }
 
         UpdateHud();
-    }
-
-    /// <summary>Свой собственный выход: уходим в меню. Выход хоста обрабатывает Player.</summary>
-    private void OnClosed()
-    {
-        GetTree().ChangeSceneToFile(MenuScenePath);
-    }
-
-        /// <summary>База разрушена: показываем экран проигрыша всем игрокам.</summary>
-    private void OnBaseDestroyed()
-    {
-        if (!Multiplayer.IsServer())
-            return;
-
-        Rpc("ShowLoseScreenRpc");
-    }
-
-    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
-         TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ShowLoseScreenRpc()
-    {
-        foreach (Node node in _players.GetChildren())
-        {
-            Player player = node as Player;
-            if (player != null)
-                player.ShowLoseScreen();
-        }
     }
 
     private static long ParseId(string nodeName)
@@ -222,6 +413,8 @@ public partial class Game : Node3D
 
         return -1;
     }
+
+    // ---------- HUD ----------
 
     private void CreateHud()
     {
@@ -239,7 +432,7 @@ public partial class Game : Node3D
         if (_status == null || _network == null)
             return;
 
-        string role = _joining ? "клиент" : "хост";
+        string role = _joining ? "клиент" : (_network.IsActive ? "хост" : "одиночный");
         _status.Text = "Ты " + role + " (id " + _network.LocalId + ")     игроков: " + _network.PlayerCount;
 
         if (_base == null)

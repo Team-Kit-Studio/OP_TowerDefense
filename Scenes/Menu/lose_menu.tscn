@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://dq81bbht11wc0"]
 
+[ext_resource type="Script" uid="uid://ctif00a02gj3o" path="res://Scripts/Menu/LoseMenu.cs" id="1_wkcxs"]
+
 [node name="lose_menu" type="Control" unique_id=956889019]
 layout_mode = 3
 anchors_preset = 15
@@ -7,44 +9,52 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_wkcxs")
 
-[node name="Panel" type="Panel" parent="." unique_id=1293399391]
-layout_mode = 0
-offset_right = 397.0
+[node name="UI" type="CanvasLayer" parent="." unique_id=348080757]
+layer = 2
+
+[node name="Panel" type="Panel" parent="UI" unique_id=1293399391]
+offset_right = 622.0
 offset_bottom = 645.0
 
-[node name="RestartButton" type="Button" parent="Panel" unique_id=357128195]
+[node name="RestartButton" type="Button" parent="UI/Panel" unique_id=357128195]
+custom_minimum_size = Vector2(209.075, 46.6)
 layout_mode = 0
 offset_left = 27.0
 offset_top = 168.0
 offset_right = 176.0
 offset_bottom = 199.0
 theme_override_colors/font_color = Color(0.78671885, 0.93777215, 0.56706434, 1)
+theme_override_font_sizes/font_size = 23
 text = "Перезапуск с честью
 "
 alignment = 0
 
-[node name="OutToMenuButton" type="Button" parent="Panel" unique_id=1405564166]
+[node name="OutToMenuButton" type="Button" parent="UI/Panel" unique_id=1405564166]
 layout_mode = 0
 offset_left = 28.0
-offset_top = 541.0
-offset_right = 171.0
-offset_bottom = 572.0
+offset_top = 514.0
+offset_right = 337.0
+offset_bottom = 554.0
 theme_override_colors/font_color = Color(0.8235294, 0.12156863, 0.24313726, 1)
+theme_override_font_sizes/font_size = 23
 text = "С позором выйти в меню "
 alignment = 0
 
-[node name="QuitTheGameButton" type="Button" parent="Panel" unique_id=1849753616]
+[node name="QuitTheGameButton" type="Button" parent="UI/Panel" unique_id=1849753616]
 layout_mode = 0
 offset_left = 27.0
 offset_top = 582.0
 offset_right = 170.0
 offset_bottom = 613.0
 theme_override_colors/font_color = Color(0.82487804, 0.122828506, 0.24460503, 1)
+theme_override_font_sizes/font_size = 23
 text = "С позором выйти из игры"
 alignment = 0
 
-[node name="Label" type="Label" parent="Panel" unique_id=1031968401]
+[node name="Label" type="Label" parent="UI/Panel" unique_id=1031968401]
 layout_mode = 0
 offset_left = 26.0
 offset_top = 86.0
@@ -53,3 +63,10 @@ offset_bottom = 149.0
 theme_override_colors/font_color = Color(0.8117647, 0.21568628, 0.22352941, 1)
 theme_override_font_sizes/font_size = 45
 text = "Вы проиграли"
+
+[node name="RestartStatus" type="Label" parent="UI/Panel" unique_id=163129777]
+layout_mode = 0
+offset_left = 290.0
+offset_top = 180.0
+offset_right = 330.0
+offset_bottom = 203.0

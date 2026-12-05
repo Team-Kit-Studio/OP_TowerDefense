@@ -2,7 +2,7 @@ using Godot;
 using System.Collections.Generic;
 
 /// <summary>
-/// Сетевой менеджер (autoload). Локальный host-client.
+/// Сетевой менеджер (autoload). Мир всегда один; сеть включается из игрового меню.
 /// Closed — вышли мы сами, HostLeft — мир покинул хост.
 /// </summary>
 public partial class NetworkManager : Node
@@ -29,6 +29,20 @@ public partial class NetworkManager : Node
     public int PlayerCount { get { return _peers.Count; } }
     public long LocalId { get { return Multiplayer.GetUniqueId(); } }
 
+    /// <summary>Локальный IPv4 для показа в игровом меню.</summary>
+    public string LocalIpAddress
+    {
+        get
+        {
+            foreach (string addr in IP.GetLocalAddresses())
+            {
+                if (addr != "127.0.0.1" && addr.Contains("."))
+                    return addr;
+            }
+            return "127.0.0.1";
+        }
+    }
+
     public override void _Ready()
     {
         Instance = this;
@@ -39,8 +53,12 @@ public partial class NetworkManager : Node
         Multiplayer.ServerDisconnected += OnServerDisconnected;
     }
 
-    public Error HostGame()
+    /// <summary>Открываем уже запущенный мир для сети (как Open to LAN).</summary>
+    public Error OpenLan()
     {
+        if (_active && Multiplayer.IsServer())
+            return Error.Ok;
+
         ENetMultiplayerPeer peer = new ENetMultiplayerPeer();
         Error error = peer.CreateServer(Port, MaxPlayers);
         if (error != Error.Ok)
@@ -74,7 +92,6 @@ public partial class NetworkManager : Node
         return Error.Ok;
     }
 
-    /// <summary>Покидаем мир. Хост сначала предупреждает клиентов, потом закрывает peer.</summary>
     public void Leave()
     {
         if (Multiplayer.IsServer())
@@ -85,7 +102,6 @@ public partial class NetworkManager : Node
 
     private async void ClosePeerDeferred()
     {
-        // Даём прощальному пакету уйти до закрытия соединения.
         await ToSignal(GetTree().CreateTimer(0.15), "timeout");
 
         Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer();
@@ -95,7 +111,6 @@ public partial class NetworkManager : Node
         EmitSignal(SignalName.Closed);
     }
 
-    /// <summary>Хост уходит из мира: клиенты показывают экран сразу, не дожидаясь таймаута.</summary>
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = false,
          TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void HostLeavingRpc()
@@ -154,7 +169,6 @@ public partial class NetworkManager : Node
         EmitSignal(SignalName.JoinFailed);
     }
 
-    /// <summary>Соединение оборвалось само: хост закрыл игру или пропал.</summary>
     private void OnServerDisconnected()
     {
         GD.PushWarning("NetworkManager: соединение с хостом потеряно");

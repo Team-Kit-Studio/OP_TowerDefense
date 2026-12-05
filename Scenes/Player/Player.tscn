@@ -227,6 +227,7 @@ text = "Игрок"
 font_size = 40
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=778841574]
+layer = 0
 
 [node name="HealthLabel" type="Label" parent="HUD" unique_id=1071869524]
 offset_left = 20.0

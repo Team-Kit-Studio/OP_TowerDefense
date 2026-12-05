@@ -10,6 +10,7 @@ public enum CameraView
 /// <summary>
 /// Игрок: движение, две камеры, руки и оружие в первом лице, ник, здоровье,
 /// смерть, удары с выпадом, урон по врагам, экран «хост вышел».
+/// При открытом игровом меню ввод блокируется.
 /// </summary>
 public partial class Player : CharacterBody3D
 {
@@ -216,6 +217,7 @@ public partial class Player : CharacterBody3D
     private Button _respawnButton;
     private PlayersRelay _relay;
     private EnemiesRelay _enemyRelay;
+    private Game _game;
     private BoxShape3D _hitShape;
 
     private string _nickname = "";
@@ -267,6 +269,7 @@ public partial class Player : CharacterBody3D
         _deathScreen = GetNodeOrNull<Control>("HUD/DeathScreen");
         _relay = GetParent() as PlayersRelay;
         _enemyRelay = GetTree().GetFirstNodeInGroup("enemies") as EnemiesRelay;
+        _game = GetTree().GetFirstNodeInGroup("game") as Game;
 
         _hitShape = new BoxShape3D();
         _hitShape.Size = new Vector3(1.6f, 1.4f, 2.0f);
@@ -353,6 +356,9 @@ public partial class Player : CharacterBody3D
         if (_dead || _hostLeft)
             return;
 
+        if (_game != null && _game.IsMenuOpen)
+            return;
+
         if (@event.IsActionPressed("attack_slash"))
             Attack(0);
 
@@ -433,6 +439,8 @@ public partial class Player : CharacterBody3D
             return;
         }
 
+        bool menuOpen = _game != null && _game.IsMenuOpen;
+
         Vector3 velocity = Velocity;
 
         if (!IsOnFloor())
@@ -440,7 +448,7 @@ public partial class Player : CharacterBody3D
         else if (velocity.Y < 0.0f)
             velocity.Y = -0.1f;
 
-        if (IsOnFloor() && Input.IsActionJustPressed("jump"))
+        if (IsOnFloor() && !menuOpen && Input.IsActionJustPressed("jump"))
             velocity.Y = JumpVelocity;
 
         bool useLunge = _lunging;
@@ -469,7 +477,7 @@ public partial class Player : CharacterBody3D
         else
         {
             Vector2 input = Vector2.Zero;
-            if (_attackLock <= 0.0f)
+            if (_attackLock <= 0.0f && !menuOpen)
                 input = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
 
             Vector3 direction = (GlobalTransform.Basis * new Vector3(input.X, 0.0f, input.Y)).Normalized();
@@ -544,6 +552,9 @@ public partial class Player : CharacterBody3D
     public void Attack(int kind)
     {
         if (_dead || _hostLeft || _animator == null || _attackLock > 0.0f)
+            return;
+
+        if (_game != null && _game.IsMenuOpen)
             return;
 
         if (!_animator.HasAttack(kind))
@@ -636,7 +647,6 @@ public partial class Player : CharacterBody3D
 
     // ---------- здоровье и смерть ----------
 
-    /// <summary>Локальный урон своему игроку.</summary>
     public void TakeDamage(int damage)
     {
         if (!IsMultiplayerAuthority())
@@ -647,8 +657,6 @@ public partial class Player : CharacterBody3D
 
     public void ReceiveNetworkDamage(int damage)
     {
-        GD.Print("ReceiveNetworkDamage: damage=", damage, " мой=", IsMultiplayerAuthority());
-        
         if (!IsMultiplayerAuthority())
             return;
 
@@ -657,7 +665,6 @@ public partial class Player : CharacterBody3D
 
     private void ApplyDamage(int damage)
     {
-        GD.Print("ApplyDamage: ", damage, " мой=", IsMultiplayerAuthority(), " hp=", _health);
         if (damage <= 0 || _dead || _hostLeft)
             return;
 
@@ -702,7 +709,6 @@ public partial class Player : CharacterBody3D
         EmitSignal(SignalName.HealthChanged, _health, MaxHealth);
     }
 
-    /// <summary>Хост покинул мир: замораживаем игрока, экран без возрождения.</summary>
     private void OnHostLeft()
     {
         if (_hostLeft)
@@ -715,17 +721,6 @@ public partial class Player : CharacterBody3D
 
         if (_deathTitle != null)
             _deathTitle.Text = "Хост вышел из игры";
-
-        if (_respawnButton != null)
-            _respawnButton.Visible = false;
-
-        ShowDeathScreen(true);
-    }
-        /// <summary>База разрушена: показываем экран смерти всем игрокам.</summary>
-    public void ShowLoseScreen()
-    {
-        if (_deathTitle != null)
-            _deathTitle.Text = "База разрушена";
 
         if (_respawnButton != null)
             _respawnButton.Visible = false;
