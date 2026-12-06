@@ -15,6 +15,7 @@ public partial class EnemiesRelay : Node3D
     [ExportSubgroup("Сцена стрелы")]
     [Export] public PackedScene ArrowScene;
 
+    private AttackDefinition PlayerSwordSlash;
     private int _nextId = 1;
     private Node3D _arrows;
 
@@ -37,6 +38,9 @@ public partial class EnemiesRelay : Node3D
         _arrows = new Node3D();
         _arrows.Name = "Arrows";
         AddChild(_arrows);
+
+        PlayerSwordSlash = GD.Load<AttackDefinition>(
+            "res://Scripts/Combat/SwordSlash.tres");
     }
 
     public void SpawnEnemy(int type, Vector3 position)
@@ -125,19 +129,56 @@ public partial class EnemiesRelay : Node3D
             enemy.PlayNetworkAttack();
     }
 
+    private Player GetPlayerByPeerId(long peerId)
+    {
+        foreach (Node node in GetTree().GetNodesInGroup("player"))
+        {
+            Player player = node as Player;
+
+            if (player != null &&
+                player.GetMultiplayerAuthority() == peerId)
+                return player;
+        }
+
+        return null;
+    }
+
     /// <summary>Игрок просит нанести урон врагу и передаёт свою позицию для отталкивания.</summary>
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true,
          TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    public void RequestDamage(int id, int attackKind, Vector3 attackerPos)
+    public void RequestDamage(int id, string attackId)
     {
         if (!Multiplayer.IsServer())
             return;
 
-        Enemy enemy = GetNodeOrNull<Enemy>("Enemy_" + id);
-        if (enemy == null)
+        long senderId = Multiplayer.GetRemoteSenderId();
+
+        if (senderId == 0)
+            senderId = Multiplayer.GetUniqueId();
+
+        Player attacker = GetPlayerByPeerId(senderId);
+
+        if (attacker == null || attacker.IsDead)
             return;
 
-        enemy.ReceiveHit(attackKind, attackerPos);
+        if (PlayerSwordSlash == null ||
+            attackId != PlayerSwordSlash.AttackId)
+            return;
+
+        Enemy enemy = GetNodeOrNull<Enemy>("Enemy_" + id);
+        if (enemy == null || enemy.IsDead)
+            return;
+
+        if (attacker.GlobalPosition.DistanceSquaredTo(enemy.GlobalPosition) > 16.0f)
+            return;
+
+        DamageInfo damage = new DamageInfo(
+            PlayerSwordSlash.DamageType,
+            PlayerSwordSlash.BaseDamage,
+            attacker.GlobalPosition
+        );
+
+        enemy.ApplyDamage(damage);
     }
 
     /// <summary>Урон по игроку от врага. Ищем через группу, а не по пути.</summary>

@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://1wkf4fx68s8a"]
 
 [ext_resource type="Script" uid="uid://b5lqrtq2m3h5b" path="res://Scripts/Player/Player.cs" id="1_rpqav"]
-[ext_resource type="PackedScene" uid="uid://cshhbnahxovd3" path="res://Assets/3d_models/Characters/Characters_Players/models/Barbarian.glb" id="2_gntrk"]
-[ext_resource type="PackedScene" uid="uid://br8ydycg2np1r" path="res://Assets/3d_models/Characters/Characters_Players/Game_Assets/gltf/sword_1handed.gltf" id="3_0kmp4"]
+[ext_resource type="PackedScene" uid="uid://cshhbnahxovd3" path="res://Assets/models/Characters_Players/gltf/Barbarian.glb" id="2_gntrk"]
+[ext_resource type="PackedScene" uid="uid://br8ydycg2np1r" path="res://Assets/models/Game_Assets/gltf/sword_1handed.gltf" id="3_0kmp4"]
 [ext_resource type="Script" uid="uid://dind0c0nwedtk" path="res://Scripts/Player/PlayerAnimator.cs" id="3_gntrk"]
 [ext_resource type="Animation" uid="uid://de7bkuafqdwt2" path="res://Assets/tres-animations/Generals/custom/attack_slash.res" id="4_epg6k"]
 [ext_resource type="Animation" uid="uid://2kgu6gsbrodc" path="res://Assets/tres-animations/Generals/Idle_A.res" id="4_megsn"]
@@ -139,7 +139,7 @@ script = ExtResource("1_rpqav")
 [node name="Model" parent="." unique_id=776462376 instance=ExtResource("2_gntrk")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
 
-[node name="Skeleton3D" parent="Model/Rig_Medium" parent_id_path=PackedInt32Array(776462376, 931091568) index="0" unique_id=287622798]
+[node name="Skeleton3D" parent="Model/Rig_Medium" parent_id_path=PackedInt32Array(776462376, 1308318712) index="0" unique_id=1699778580]
 bones/1/rotation = Quaternion(-1.11122625e-10, 0.043157753, 2.5724098e-09, 0.9990683)
 bones/2/rotation = Quaternion(-6.938893e-18, 7.1054274e-15, 4.93038e-32, 1)
 bones/3/rotation = Quaternion(0.0050096647, 7.4377144e-09, 0.00043362536, 0.99998736)
@@ -173,9 +173,9 @@ bones/21/rotation = Quaternion(-0.5590395, 0.11451277, -0.00862763, 0.82115006)
 bones/22/rotation = Quaternion(-8.934892e-05, 0.9202217, -0.3913977, 2.0290998e-05)
 bones/22/scale = Vector3(1.0000002, 0.9999979, 1.0000024)
 
-[node name="Barbarian_ArmLeft" parent="Model/Rig_Medium/Skeleton3D" index="0" unique_id=1388805535 groups=["fps_parts"]]
+[node name="Barbarian_ArmLeft" parent="Model/Rig_Medium/Skeleton3D" index="0" unique_id=666430333 groups=["fps_parts"]]
 
-[node name="Barbarian_ArmRight" parent="Model/Rig_Medium/Skeleton3D" index="1" unique_id=195400168 groups=["fps_parts"]]
+[node name="Barbarian_ArmRight" parent="Model/Rig_Medium/Skeleton3D" index="1" unique_id=1699444039 groups=["fps_parts"]]
 
 [node name="WeaponSlot" type="BoneAttachment3D" parent="Model/Rig_Medium/Skeleton3D" index="7" unique_id=1895443950]
 transform = Transform3D(3.2170587e-07, -0.2628629, -0.96483284, -0.9999989, 5.9604538e-08, 3.455576e-08, -1.9915684e-07, 0.96483266, -0.26286292, -0.42413202, 0.54919606, 0.081609584)
@@ -201,6 +201,7 @@ current = true
 
 [node name="PlacementRay" type="RayCast3D" parent="Head/SpringArm3D/Camera3D" unique_id=1755302346]
 target_position = Vector3(0, 0, -7)
+collision_mask = 6
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1434232626]
 root_node = NodePath("../Model")

@@ -619,7 +619,11 @@ public partial class Player : CharacterBody3D
             if (enemy == null || enemy.IsDead)
                 continue;
 
-            _enemyRelay.Rpc("RequestDamage", enemy.EnemyId, _hitKind, GlobalPosition);
+            _enemyRelay.Rpc(
+                "RequestDamage",
+                enemy.EnemyId,
+                "sword_slash"
+                );
         }
     }
 

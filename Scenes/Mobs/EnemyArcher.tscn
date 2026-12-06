@@ -183,7 +183,7 @@ _data = {
 }
 
 [node name="Enemy" type="CharacterBody3D" unique_id=1589566372 groups=["enemy"]]
-collision_layer = 2
+collision_layer = 7
 script = ExtResource("1_iwrur")
 EnemyType = 1
 BaseDamage = 15
@@ -191,16 +191,13 @@ AttackRange = 10.0
 AttackInterval = 3.0
 PlayerAttackRange = 7.5
 PlayerDamage = 21
-WeakToKind = 0
 
 [node name="Model" parent="." unique_id=40809607 instance=ExtResource("2_iwrur")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
 
-[node name="Skeleton3D" parent="Model/Rig_Medium" parent_id_path=PackedInt32Array(40809607, 533192656) index="0" unique_id=2121568704]
-bones/2/rotation = Quaternion(0.988257, -0.0026377558, 0.15181038, 0.01717178)
+[node name="Skeleton3D" parent="Model/Rig_Medium" parent_id_path=PackedInt32Array(40809607, 262256840) index="0" unique_id=1046849086]
 bones/3/rotation = Quaternion(0.10622514, -6.865224e-08, 7.3769655e-08, 0.9943422)
 bones/5/rotation = Quaternion(4.8694886e-08, 0.9198079, -0.39236906, 7.606423e-08)
-bones/6/rotation = Quaternion(0, -0.113036446, 0, 0.99359095)
 bones/7/rotation = Quaternion(0.019311698, -8.592679e-09, 0.035594225, 0.9991798)
 bones/8/rotation = Quaternion(-0.7056964, -0.40030745, -0.564464, 0.15207574)
 bones/9/rotation = Quaternion(0.000964897, 0.48189804, -0.56475407, 0.66994506)
@@ -208,18 +205,17 @@ bones/12/rotation = Quaternion(-0.16197672, 0.15752164, -0.6950861, 0.68249965)
 bones/14/rotation = Quaternion(-0.867949, 0.40247855, 0.2724566, -0.10219093)
 bones/15/rotation = Quaternion(-0.39030114, -0.43673563, 0.27963805, 0.76074284)
 bones/18/rotation = Quaternion(-0.84956604, -0.37109005, 0.286057, 0.24228328)
-bones/19/rotation = Quaternion(0.9998491, -7.132744e-08, -1.2042741e-08, 0.01737319)
 bones/20/rotation = Quaternion(0.10622514, 6.865222e-08, -7.376966e-08, 0.9943422)
 bones/22/rotation = Quaternion(2.132097e-08, 0.9201128, -0.39165363, 6.444806e-08)
 
-[node name="head" parent="Model/Rig_Medium/Skeleton3D" index="0" unique_id=1882168266]
-transform = Transform3D(0.9716675, -0.07798098, -0.22311676, 0.07113005, 0.99672014, -0.038591713, 0.2253944, 0.021628007, 0.9740275, -0.02096102, 1.2405438, 0.005813534)
+[node name="head" parent="Model/Rig_Medium/Skeleton3D" index="0" unique_id=1594442110]
+transform = Transform3D(0.9974661, -0.071130045, 0.0013747525, 0.07113005, 0.99672014, -0.038591713, 0.001374787, 0.03859171, 0.9992541, -0.019119512, 1.2405438, 0.010373319)
 
-[node name="chest" parent="Model/Rig_Medium/Skeleton3D" index="1" unique_id=1511982608]
-transform = Transform3D(0.9716675, -0.07798098, -0.22311676, 0.07113005, 0.99672014, -0.038591713, 0.2253944, 0.021628007, 0.9740275, 0, 0.9726289, 0)
+[node name="chest" parent="Model/Rig_Medium/Skeleton3D" index="1" unique_id=1009691675]
+transform = Transform3D(0.9974661, -0.071130045, 0.0013747525, 0.07113005, 0.99672014, -0.038591713, 0.001374787, 0.03859171, 0.9992541, 0, 0.9726289, 0)
 
 [node name="WeaponSlot" type="BoneAttachment3D" parent="Model/Rig_Medium/Skeleton3D" index="10" unique_id=521699484]
-transform = Transform3D(-0.018100828, 0.48231035, 0.8758123, -0.89154446, -0.40428236, 0.20421273, 0.4525696, -0.77713, 0.43731984, -0.3752974, 0.7366731, 0.40381068)
+transform = Transform3D(0.084019676, 0.29542324, 0.951664, -0.89154446, -0.40428236, 0.20421273, 0.44507018, -0.86560935, 0.22941601, -0.27500138, 0.7366731, 0.47779226)
 bone_name = "handslot.r"
 bone_idx = 18
 
@@ -229,7 +225,7 @@ bone_idx = 18
 transform = Transform3D(1.0000005, 4.1909516e-09, 3.7252903e-09, -1.3038516e-08, 1.0000005, 0, 1.1175871e-08, 5.9604645e-08, 1, 0.0028507747, 0.22489452, 0.72641665)
 
 [node name="ArrowSlot" type="BoneAttachment3D" parent="Model/Rig_Medium/Skeleton3D" index="11" unique_id=1175860837]
-transform = Transform3D(0.21826959, -0.7969475, -0.5632337, 0.34094575, -0.47850662, 0.8091883, -0.91439193, -0.36865342, 0.16727221, 0.27537328, 0.78214383, 0.51855)
+transform = Transform3D(0.0072975256, -0.8593904, -0.5112673, 0.34094575, -0.47850662, 0.8091883, -0.94005364, -0.18021923, 0.2895134, 0.384815, 0.78214383, 0.44344324)
 visible = false
 bone_name = "handslot.l"
 bone_idx = 12

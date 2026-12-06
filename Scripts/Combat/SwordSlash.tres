@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="AttackDefinition" format=3 uid="uid://dam8yboqhwr02"]
+
+[ext_resource type="Script" uid="uid://cagx44bld1h7j" path="res://Scripts/Combat/AttackDefinition.cs" id="1_8oglc"]
+
+[resource]
+script = ExtResource("1_8oglc")
+AttackId = "sword_slash"
+BaseDamage = 18
+metadata/_custom_type_script = "uid://cagx44bld1h7j"
