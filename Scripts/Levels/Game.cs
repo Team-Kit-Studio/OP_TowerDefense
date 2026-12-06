@@ -5,11 +5,14 @@ using System.Collections.Generic;
 /// Игровая сцена: один мир, сеть включается из игрового меню.
 /// Esc — игровое меню, база разрушена — меню проигрыша,
 /// перезапуск по подтверждению всех игроков.
+/// Маркеры спавна поднимаются под масштаб персонажа.
+/// При подключении нового клиента сервер рассылает ему всех живых врагов.
+/// Фоновая музыка играет по кругу (назначается в инспекторе).
 /// </summary>
 public partial class Game : Node3D
 {
     [ExportSubgroup("Путь к сцене главного меню")]
-    [Export] public string MenuScenePath = "res://Scenes/Main_Menu/Main_menu.tscn";
+    [Export] public string MenuScenePath = "res://Scenes/Menu/Main_menu.tscn";
 
     [ExportSubgroup("Сцена игрового меню (Esc)")]
     [Export] public PackedScene PauseMenuScene;
@@ -17,11 +20,19 @@ public partial class Game : Node3D
     [ExportSubgroup("Сцена меню проигрыша")]
     [Export] public PackedScene LoseMenuScene;
 
+    [ExportSubgroup("Точка появления игроков")]
+    [Export] public NodePath SpawnPointPath = "PlayerSpawn";
+
+    [ExportSubgroup("Фоновая музыка (назначить в инспекторе)")]
+    [Export] public AudioStream BackgroundMusic;
+
     private NetworkManager _network;
     private Node3D _players;
     private MainBaseScript _base;
+    private EnemiesRelay _enemiesRelay;
     private Label _status;
     private CanvasLayer _menuLayer;
+    private AudioStreamPlayer _musicPlayer;
 
     private GameMenu _pauseMenu;
     private LoseMenu _loseMenu;
@@ -30,6 +41,9 @@ public partial class Game : Node3D
     private bool _hostLeft;
     private bool _joining;
     private float _hudTimer;
+
+    private float _slotScale = 1.0f;
+    private bool _spawnScaleApplied;
 
     private readonly HashSet<long> _restartVotes = new HashSet<long>();
 
@@ -46,6 +60,7 @@ public partial class Game : Node3D
         _network = NetworkManager.Instance;
         _players = GetNode<Node3D>("Players");
         _base = GetTree().GetFirstNodeInGroup("base") as MainBaseScript;
+        _enemiesRelay = GetTree().GetFirstNodeInGroup("enemies") as EnemiesRelay;
 
         if (_base != null)
             _base.BaseDestroyed += OnBaseDestroyed;
@@ -54,6 +69,17 @@ public partial class Game : Node3D
         _menuLayer.Name = "MenuLayer";
         _menuLayer.Layer = 10;
         AddChild(_menuLayer);
+
+        // Фоновая музыка: создаётся кодом, играет по кругу.
+        if (BackgroundMusic != null)
+        {
+            _musicPlayer = new AudioStreamPlayer();
+            _musicPlayer.Stream = BackgroundMusic;
+            _musicPlayer.VolumeDb = -10.0f;
+            _musicPlayer.Bus = "Master";
+            AddChild(_musicPlayer);
+            _musicPlayer.Play();
+        }
 
         CreateHud();
 
@@ -68,7 +94,6 @@ public partial class Game : Node3D
 
         if (_network != null && _network.JoinRequested)
         {
-            // Первое подключение из главного меню.
             _network.JoinRequested = false;
             _joining = true;
 
@@ -84,13 +109,11 @@ public partial class Game : Node3D
         }
         else if (_network != null && _network.IsActive && !Multiplayer.IsServer())
         {
-            // Клиент после перезапуска: соединение живо, пересоздаём мир.
             _joining = true;
             RpcId(1, "ReportReady");
         }
         else
         {
-            // Одиночный мир или хост (в том числе после перезапуска).
             SpawnPlayerFor(1);
         }
 
@@ -111,6 +134,12 @@ public partial class Game : Node3D
             _network.Closed -= OnClosed;
             _network.HostLeft -= OnHostLeft;
             _network.JoinFailed -= OnJoinFailed;
+        }
+
+        if (_musicPlayer != null)
+        {
+            _musicPlayer.Stop();
+            _musicPlayer.QueueFree();
         }
     }
 
@@ -162,18 +191,32 @@ public partial class Game : Node3D
             _menuLayer.AddChild(_pauseMenu);
         }
 
-        _pauseMenu.Visible = true;
+        SetMenuVisible(_pauseMenu, true);
         _pauseOpen = true;
         UpdateMouseMode();
     }
 
     public void ClosePauseMenu()
     {
-        if (_pauseMenu != null)
-            _pauseMenu.Visible = false;
+        SetMenuVisible(_pauseMenu, false);
 
         _pauseOpen = false;
         UpdateMouseMode();
+    }
+
+    /// <summary>CanvasLayer не наследует visible родителя — гасим и корень, и вложенные канвы.</summary>
+    private static void SetMenuVisible(Control root, bool visible)
+    {
+        if (root == null)
+            return;
+
+        root.Visible = visible;
+
+        foreach (Node child in root.GetChildren())
+        {
+            if (child is CanvasLayer layer)
+                layer.Visible = visible;
+        }
     }
 
     // ---------- меню проигрыша ----------
@@ -205,7 +248,7 @@ public partial class Game : Node3D
             _menuLayer.AddChild(_loseMenu);
         }
 
-        _loseMenu.Visible = true;
+        SetMenuVisible(_loseMenu, true);
         _loseOpen = true;
         UpdateMouseMode();
         BroadcastRestartStatus();
@@ -236,14 +279,26 @@ public partial class Game : Node3D
         _restartVotes.Add(peerId);
         BroadcastRestartStatus();
 
-        if (_restartVotes.Count >= _players.GetChildCount())
+        if (_restartVotes.Count >= CountPlayers())
             Rpc("RestartWorldRpc");
     }
 
     private void BroadcastRestartStatus()
     {
         if (Multiplayer.IsServer())
-            Rpc("UpdateRestartStatusRpc", _restartVotes.Count, _players.GetChildCount());
+            Rpc("UpdateRestartStatusRpc", _restartVotes.Count, CountPlayers());
+    }
+
+    /// <summary>Считает только реальных игроков (узлы с именем Player_*).</summary>
+    private int CountPlayers()
+    {
+        int count = 0;
+        foreach (Node child in _players.GetChildren())
+        {
+            if (child.Name.ToString().StartsWith("Player_"))
+                count++;
+        }
+        return count;
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
@@ -266,6 +321,9 @@ public partial class Game : Node3D
 
     public void LeaveToMenu()
     {
+        if (_musicPlayer != null)
+            _musicPlayer.Stop();
+
         if (_network != null && _network.IsActive)
             _network.Leave();
         else
@@ -310,7 +368,31 @@ public partial class Game : Node3D
         Input.MouseMode = blocked ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
 
-    // ---------- спавн игроков ----------
+    // ---------- спавн игроков и масштаб ----------
+
+    /// <summary>Поднимает маркеры спавна под рост персонажа, взяв масштаб из самого игрока.</summary>
+    private void ApplySpawnScale(float s)
+    {
+        if (_spawnScaleApplied || s <= 0.0f)
+            return;
+
+        _spawnScaleApplied = true;
+        _slotScale = s;
+
+        Node3D points = GetNodeOrNull<Node3D>("SpawnPoints");
+        if (points != null)
+        {
+            foreach (Node child in points.GetChildren())
+            {
+                if (child is Node3D marker)
+                    marker.Position = new Vector3(marker.Position.X, marker.Position.Y * s, marker.Position.Z);
+            }
+        }
+
+        Node3D playerSpawn = GetNodeOrNull<Node3D>(SpawnPointPath);
+        if (playerSpawn != null)
+            playerSpawn.Position = new Vector3(playerSpawn.Position.X, playerSpawn.Position.Y * s, playerSpawn.Position.Z);
+    }
 
     private void OnConnectedToServer()
     {
@@ -343,6 +425,10 @@ public partial class Game : Node3D
         }
 
         SpawnPlayerFor(newcomer);
+
+        // Рассылаем новому клиенту всех живых врагов, чтобы он увидел уже идущую волну.
+        if (_enemiesRelay != null)
+            _enemiesRelay.SyncEnemiesTo(newcomer);
     }
 
     private void SpawnPlayerFor(long peerId)
@@ -353,8 +439,11 @@ public partial class Game : Node3D
         if (_players.HasNode("Player_" + peerId))
             return;
 
-        int slot = _players.GetChildCount();
-        Vector3 position = new Vector3(slot * 2.0f, 1.0f, 0.0f);
+        Node3D marker = GetNodeOrNull<Node3D>(SpawnPointPath);
+        Vector3 anchor = marker != null ? marker.GlobalPosition : Vector3.Zero;
+
+        int slot = CountPlayers();
+        Vector3 position = anchor + new Vector3(slot * 2.0f * _slotScale, 0.0f, 0.0f);
 
         Rpc("SpawnPlayerRpc", peerId, position);
     }
@@ -378,6 +467,8 @@ public partial class Game : Node3D
         player.SetMultiplayerAuthority((int)peerId);
         player.Position = position;
         _players.AddChild(player);
+
+        ApplySpawnScale(player.Scale.X);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,

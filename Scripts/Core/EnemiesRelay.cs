@@ -16,6 +16,7 @@ public partial class EnemiesRelay : Node3D
     [Export] public PackedScene ArrowScene;
 
     private int _nextId = 1;
+    private int _nextArrowId = 1;
     private Node3D _arrows;
 
     public int AliveCount
@@ -88,17 +89,70 @@ public partial class EnemiesRelay : Node3D
             enemy.QueueFree();
     }
 
+    /// <summary>Серверный запуск стрелы: направление фиксируется в момент выстрела.</summary>
+    public void SpawnArrow(Vector3 from, Vector3 to, float speed, float scale,
+                           long targetPeerId, int damage)
+    {
+        if (!Multiplayer.IsServer())
+            return;
+
+        int id = _nextArrowId++;
+        Rpc("SpawnArrowRpc", id, from, to, speed, scale, targetPeerId, damage);
+    }
+
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
          TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    public void SpawnArrowRpc(Vector3 from, Vector3 to, float speed)
+    public void SpawnArrowRpc(int id, Vector3 from, Vector3 to, float speed, float scale,
+                              long targetPeerId, int damage)
     {
         if (ArrowScene == null)
             return;
 
         Arrow arrow = ArrowScene.Instantiate<Arrow>();
+        arrow.Name = "Arrow_" + id;
+        arrow.Scale = Vector3.One * scale;
         _arrows.AddChild(arrow);
         arrow.GlobalPosition = from;
-        arrow.Launch(to, speed);
+
+        Vector3 dir = to - from;
+        float distance = dir.Length();
+        if (distance < 0.001f)
+            dir = Vector3.Forward;
+        else
+            dir /= distance;
+
+        arrow.Setup(id, dir, speed, 1.0f * scale, targetPeerId, damage);
+    }
+
+    /// <summary>Сервер говорит всем: стрела остановилась в этой точке.</summary>
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
+         TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    public void ArrowStickRpc(int id, Vector3 position)
+    {
+        Arrow arrow = _arrows.GetNodeOrNull<Arrow>("Arrow_" + id);
+        if (arrow != null)
+            arrow.Stick(position);
+    }
+
+    /// <summary>
+    /// Урон от стрелы или клинка. attackerPos — точка, ОТ которой отталкивает игрока:
+    /// для меча это позиция врага, для стрелы — точка позади вдоль полёта.
+    /// </summary>
+    public void ApplyArrowDamage(long targetPeerId, int damage, Vector3 attackerPos)
+    {
+        if (!Multiplayer.IsServer())
+            return;
+
+        if (targetPeerId < 0)
+        {
+            Node baseNode = GetTree().GetFirstNodeInGroup("base");
+            if (baseNode is MainBaseScript baseScript)
+                baseScript.TakeDamage(damage);
+
+            return;
+        }
+
+        Rpc("PushPlayerDamage", targetPeerId, damage, attackerPos);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = false,
@@ -125,7 +179,6 @@ public partial class EnemiesRelay : Node3D
             enemy.PlayNetworkAttack();
     }
 
-    /// <summary>Игрок просит нанести урон врагу и передаёт свою позицию для отталкивания.</summary>
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = true,
          TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     public void RequestDamage(int id, int attackKind, Vector3 attackerPos)
@@ -140,10 +193,9 @@ public partial class EnemiesRelay : Node3D
         enemy.ReceiveHit(attackKind, attackerPos);
     }
 
-    /// <summary>Урон по игроку от врага. Ищем через группу, а не по пути.</summary>
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
          TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    public void PushPlayerDamage(long peerId, int damage)
+    public void PushPlayerDamage(long peerId, int damage, Vector3 attackerPos)
     {
         Player target = null;
         foreach (Node node in GetTree().GetNodesInGroup("player"))
@@ -159,6 +211,24 @@ public partial class EnemiesRelay : Node3D
         if (target == null)
             return;
 
-        target.ReceiveNetworkDamage(damage);
+        target.ReceiveNetworkDamage(damage, attackerPos);
+    }
+
+    /// <summary>
+    /// Сервер рассылает новому клиенту всех живых врагов.
+    /// Вызывается из Game.ReportReady после спавна игроков.
+    /// </summary>
+    public void SyncEnemiesTo(long peerId)
+    {
+        if (!Multiplayer.IsServer())
+            return;
+
+        foreach (Node child in GetChildren())
+        {
+            if (child is Enemy enemy)
+            {
+                RpcId(peerId, "SpawnEnemyRpc", enemy.EnemyId, enemy.EnemyType, enemy.GlobalPosition);
+            }
+        }
     }
 }

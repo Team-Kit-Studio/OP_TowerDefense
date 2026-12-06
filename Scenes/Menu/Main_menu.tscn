@@ -10,6 +10,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_3x4gd")
+GameScenePath = "res://Scenes/Levels/world.tscn"
 MainScreen = NodePath("MainScreen")
 JoinScreen = NodePath("JoinScreen")
 PlayButton = NodePath("MainScreen/Play")
