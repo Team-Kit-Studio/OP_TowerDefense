@@ -40,6 +40,7 @@ public partial class Game : Node3D
     private bool _loseOpen;
     private bool _hostLeft;
     private bool _joining;
+    private bool _connectedSubscribed;
     private float _hudTimer;
 
     private float _slotScale = 1.0f;
@@ -98,6 +99,7 @@ public partial class Game : Node3D
             _joining = true;
 
             Multiplayer.ConnectedToServer += OnConnectedToServer;
+            _connectedSubscribed = true;
             _network.JoinFailed += OnJoinFailed;
 
             Error error = _network.JoinGame(_network.PendingAddress);
@@ -126,7 +128,13 @@ public partial class Game : Node3D
             _base.BaseDestroyed -= OnBaseDestroyed;
 
         Multiplayer.PeerDisconnected -= OnPeerDisconnected;
-        Multiplayer.ConnectedToServer -= OnConnectedToServer;
+
+        // Отписываемся только если реально подписывались, иначе Godot ругается.
+        if (_connectedSubscribed)
+        {
+            Multiplayer.ConnectedToServer -= OnConnectedToServer;
+            _connectedSubscribed = false;
+        }
 
         if (_network != null)
         {

@@ -218,7 +218,9 @@ albedo_texture = ExtResource("5_4mrxx")
 albedo_texture = ExtResource("3_i7141")
 
 [sub_resource type="Environment" id="Environment_ha8yi"]
-ambient_light_energy = 0.2
+ambient_light_source = 2
+ambient_light_color = Color(0.62352943, 0.7058824, 0.78431374, 1)
+ambient_light_energy = 0.11
 
 [sub_resource type="Curve3D" id="Curve3D_fuv3b"]
 _data = {
@@ -930,7 +932,6 @@ transform = Transform3D(0.92592615, 0, 0, 0, 0.92592615, 0, 0, 0, 0.92592615, -3
 transform = Transform3D(2.985, 0, 0, 0, 4.25, 0, 0, 0, 4.235, -0.0052366257, -0.2142313, 0)
 material_override = SubResource("StandardMaterial3D_4kbfs")
 skin = SubResource("Skin_d7dpd")
-surface_material_override/0 = SubResource("StandardMaterial3D_w7kh3")
 
 [node name="rock_1_bl2" parent="Main_Terrain/stones" unique_id=2134023122 instance=ExtResource("2_4wyf3")]
 transform = Transform3D(1.3370786, 0, 0.51653284, 0, 0.926, 0, -0.89863324, 0, 0.76855046, -8.26923, 0.013593502, 0)
@@ -939,7 +940,6 @@ transform = Transform3D(1.3370786, 0, 0.51653284, 0, 0.926, 0, -0.89863324, 0, 0
 transform = Transform3D(2.9338393, 0, 0.44267815, 0, 2.1999998, 0, -0.30835915, 0, 4.2118006, -0.8592384, -0.5984354, 2.2106385)
 material_override = SubResource("StandardMaterial3D_f17e3")
 skin = SubResource("Skin_d7dpd")
-surface_material_override/0 = SubResource("StandardMaterial3D_e3hyu")
 
 [node name="rock_1_BL2" type="MeshInstance3D" parent="Main_Terrain/stones/rock_1_bl2" unique_id=440784790]
 transform = Transform3D(1.9542353, 0, 0.44267863, 0, 2.1999998, 0, -0.20539868, 0, 4.2117996, -0.52862453, 0.08648595, 1.3548229)
@@ -967,16 +967,16 @@ radius = 10.897949
 height = 76.542496
 
 [node name="SUN" type="DirectionalLight3D" parent="." unique_id=1902053881]
-transform = Transform3D(-0.9945006, 0.0050111623, -0.104611486, 0.1047229, 0.0348284, -0.9938914, -0.001337101, -0.99938077, -0.035161648, -10.674427, 27.23265, -27.670689)
-light_energy = 0.5
-light_negative = true
+transform = Transform3D(0.9863139, -0.0071152146, 0.16472517, -0.16487336, -0.034460153, 0.9857126, -0.0013371015, -0.9993809, -0.035161648, -10.674427, 27.23265, -27.670689)
+light_energy = 0.081
 directional_shadow_max_distance = 0.1
 
 [node name="SUN2" type="DirectionalLight3D" parent="." unique_id=1285707701]
-transform = Transform3D(0.99959815, -0.0023314306, 0.028253036, -0.028317519, -0.03510972, 0.99898225, -0.0013371015, -0.99938077, -0.035161633, -7.29284, 27.23265, -27.670689)
-light_energy = 0.5
-light_negative = true
-directional_shadow_max_distance = 0.1
+transform = Transform3D(0.9995981, -0.0023314303, 0.028253034, -0.016808541, 0.7537967, 0.65689254, -0.022828544, -0.6571034, 0.75345457, 3.327118, 33.355858, 93.77806)
+visible = false
+light_energy = 0.162
+shadow_bias = 0.252
+directional_shadow_max_distance = 1243.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1458881215]
 environment = SubResource("Environment_ha8yi")
