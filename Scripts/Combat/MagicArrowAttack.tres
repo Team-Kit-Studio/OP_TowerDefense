@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="AttackDefinition" format=3 uid="uid://luf4crgq2hj2"]
+
+[ext_resource type="Script" uid="uid://cagx44bld1h7j" path="res://Scripts/Combat/AttackDefinition.cs" id="1_vabva"]
+
+[resource]
+script = ExtResource("1_vabva")
+AttackId = "magic_arrow"
+BaseDamage = 15
+metadata/_custom_type_script = "uid://cagx44bld1h7j"

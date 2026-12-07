@@ -54,9 +54,10 @@ ArcherScene = ExtResource("6_xdu2t")
 ArrowScene = ExtResource("7_g018d")
 
 [node name="Enemy_0" parent="EnemiesRelay" unique_id=1589566372 groups=["enemies"] instance=ExtResource("3_q1p36")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17570114, 0, -10.628031)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44659328, 0, -6.384818)
 
 [node name="PlayersRelay" type="Node3D" parent="." unique_id=456145022]
 script = ExtResource("7_x2ky3")
 
 [node name="Player" parent="PlayersRelay" unique_id=44688009 instance=ExtResource("1_lc1oi")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.29723525, 0, 11.744618)
