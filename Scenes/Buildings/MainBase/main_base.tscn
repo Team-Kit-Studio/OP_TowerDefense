@@ -1,18 +1,18 @@
 [gd_scene format=3 uid="uid://5c1mqt73dpe2"]
 
 [ext_resource type="Script" uid="uid://cp1i80hax3eji" path="res://Scripts/Buildings/MainBaseScript.cs" id="1_4tw8g"]
-[ext_resource type="PackedScene" uid="uid://bpgqeew8alm8e" path="res://Assets/3d_models/Buildings/Main_Base/assets/Minecart.gltf" id="2_rqf8c"]
+[ext_resource type="PackedScene" uid="uid://bpgqeew8alm8e" path="res://Assets/models/Buildings/Main_Base/assets/Minecart.gltf" id="2_rqf8c"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8vpef"]
-size = Vector3(1.618042, 1.5458984, 1.9782715)
+size = Vector3(1.6442566, 1.5883789, 1.9782715)
 
 [node name="MainBase" type="StaticBody3D" unique_id=2008122253]
-transform = Transform3D(0.997812, -0.04398458, 0.049362447, 0, 0.7466063, 0.66526616, -0.06611577, -0.66381055, 0.7449727, 0, 0, 0)
+collision_layer = 3
 script = ExtResource("1_4tw8g")
 
 [node name="blockbench_export" parent="." unique_id=1994049411 instance=ExtResource("2_rqf8c")]
-transform = Transform3D(0.99894434, -0.042767566, -0.016768634, 0.021569196, 0.7589638, -0.65077573, 0.040558867, 0.6497269, 0.759085, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000001, 0, -0.030240774, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=191741488]
-transform = Transform3D(1, -4.011672e-07, 0, 3.7252903e-09, 0.76604867, -0.6427876, -3.7252903e-09, 0.6427878, 0.76604444, 0.6258695, 0.1343967, 1.1063058)
+transform = Transform3D(1, 0, 0, 0, 1.0000033, 0, 0, 0, 0.99999994, 0.6442869, 0.79691166, 0.74992883)
 shape = SubResource("BoxShape3D_8vpef")

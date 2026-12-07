@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" uid="uid://dsl288blogc8b" path="res://Scenes/Mobs/EnemyArcher.tscn" id="6_xdu2t"]
 [ext_resource type="PackedScene" uid="uid://cqdqwnfyptbdw" path="res://Scenes/Mobs/arrow.tscn" id="7_g018d"]
 [ext_resource type="Script" uid="uid://c537pucm0odnr" path="res://Scripts/Core/PlayersRelay.cs" id="7_x2ky3"]
+[ext_resource type="PackedScene" uid="uid://b1n6ip56pkhv6" path="res://Scenes/UI/BuildMenu.tscn" id="9_x2ky3"]
+[ext_resource type="Script" uid="uid://dy3dhdwc3k0mh" path="res://Scripts/Core/TowersRelay.cs" id="10_y8ow1"]
 
 [sub_resource type="Environment" id="Environment_v2477"]
 background_mode = 1
@@ -22,7 +24,7 @@ size = Vector3(100, 0.2, 100)
 
 [sub_resource type="PhysicsMaterial" id="PhysicsMaterial_ovt37"]
 
-[node name="test" type="Node3D" unique_id=2078631919]
+[node name="Main" type="Node3D" unique_id=2078631919]
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1335427750]
 transform = Transform3D(0.8660254, 0.35355338, -0.35355338, 0, 0.70710677, 0.70710677, 0.5, -0.6123724, 0.6123724, 0, 0, 0)
@@ -32,16 +34,46 @@ shadow_enabled = true
 environment = SubResource("Environment_v2477")
 
 [node name="Floor" type="StaticBody3D" parent="." unique_id=1634980777]
+transform = Transform3D(1, 0, 0, 0, 0.99456304, -0.10413642, 0, 0.10413642, 0.99456304, 0, 0, 0)
+collision_layer = 17
+collision_mask = 0
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=269154977]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0034538587, -0.00011943281, 0)
 mesh = SubResource("PlaneMesh_v2477")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=1764951019]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0034538587, -0.09988057, 0)
+shape = SubResource("BoxShape3D_v2477")
+
+[node name="Floor2" type="StaticBody3D" parent="." unique_id=1136814160]
+transform = Transform3D(1, 0, 0, 0, 0.9883279, 0.15234157, 0, -0.15234157, 0.9883279, 0, 0, 0)
+collision_layer = 17
+collision_mask = 0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor2" unique_id=204954182]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0034538587, -0.00011943281, 0)
+mesh = SubResource("PlaneMesh_v2477")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor2" unique_id=58517274]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0034538587, -0.09988057, 0)
+shape = SubResource("BoxShape3D_v2477")
+
+[node name="Floor3" type="StaticBody3D" parent="." unique_id=1589756799]
+transform = Transform3D(0.52666503, -0.12950146, 0.8401508, 1.8322279e-09, 0.98832804, 0.1523416, -0.85007304, -0.08023298, 0.5205178, 2.1730862, 0, -0.025314331)
+collision_layer = 17
+collision_mask = 0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor3" unique_id=833180503]
+transform = Transform3D(1.0000001, -7.450581e-09, 0, -7.450581e-09, 1.0000001, 3.7252903e-09, 0, 0, 1, 0.10513747, 0.009477854, -0.06226313)
+mesh = SubResource("PlaneMesh_v2477")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor3" unique_id=59650658]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0034538587, -0.09988057, 0)
 shape = SubResource("BoxShape3D_v2477")
 
 [node name="MainBase" parent="." unique_id=2008122253 instance=ExtResource("2_4te2q")]
-transform = Transform3D(0.997812, -0.04398458, 0.049362447, 0, 0.7466063, 0.66526616, -0.06611577, -0.66381055, 0.7449727, -5.373433, 0.12141824, 37.67922)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.373, 7.014145, 37.679)
 
 [node name="MagicArrowTower" parent="." unique_id=1771898777 instance=ExtResource("4_ovt37")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.298, 0, 0)
@@ -53,11 +85,25 @@ SwordsmanScene = ExtResource("3_q1p36")
 ArcherScene = ExtResource("6_xdu2t")
 ArrowScene = ExtResource("7_g018d")
 
-[node name="Enemy_0" parent="EnemiesRelay" unique_id=1589566372 groups=["enemies"] instance=ExtResource("3_q1p36")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44659328, 0, -6.384818)
+[node name="Enemy_0" parent="EnemiesRelay" unique_id=1589566372 instance=ExtResource("3_q1p36")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.20488, 2.956668, -27.917048)
+
+[node name="Enemy_1" parent="EnemiesRelay" unique_id=1873594797 instance=ExtResource("3_q1p36")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.284515, 3.814972, -36.114346)
+EnemyId = 1
+
+[node name="Enemy_2" parent="EnemiesRelay" unique_id=1155343255 instance=ExtResource("3_q1p36")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7606297, 3.5488424, -33.572647)
+EnemyId = 2
 
 [node name="PlayersRelay" type="Node3D" parent="." unique_id=456145022]
 script = ExtResource("7_x2ky3")
 
-[node name="Player" parent="PlayersRelay" unique_id=44688009 instance=ExtResource("1_lc1oi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.29723525, 0, 11.744618)
+[node name="Player" parent="PlayersRelay" unique_id=44688009 groups=["Players"] instance=ExtResource("1_lc1oi")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28707194, 2.486543, 6.486497)
+
+[node name="BuildMenu" parent="." unique_id=988395234 instance=ExtResource("9_x2ky3")]
+
+[node name="TowersRelay" type="Node3D" parent="." unique_id=1918751498]
+script = ExtResource("10_y8ow1")
+MagicArrowTowerScene = ExtResource("4_ovt37")

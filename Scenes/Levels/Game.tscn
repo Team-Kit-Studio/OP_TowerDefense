@@ -9,6 +9,9 @@
 [ext_resource type="PackedScene" uid="uid://dsl288blogc8b" path="res://Scenes/Mobs/EnemyArcher.tscn" id="6_scfki"]
 [ext_resource type="PackedScene" uid="uid://cqdqwnfyptbdw" path="res://Scenes/Mobs/arrow.tscn" id="7_scfki"]
 [ext_resource type="Script" uid="uid://jwwvs1p7i7ax" path="res://Scripts/Levels/LevelNavigation.cs" id="9_8ghn0"]
+[ext_resource type="PackedScene" uid="uid://ylj0q5hxlvtk" path="res://Scenes/Buildings/Towers/magic_arrow_tower.tscn" id="10_3uwfa"]
+[ext_resource type="PackedScene" uid="uid://b1n6ip56pkhv6" path="res://Scenes/UI/BuildMenu.tscn" id="11_ulx5c"]
+[ext_resource type="Script" uid="uid://dy3dhdwc3k0mh" path="res://Scripts/Core/TowersRelay.cs" id="12_j8ai1"]
 
 [sub_resource type="Environment" id="Environment_v2477"]
 background_mode = 1
@@ -38,7 +41,7 @@ point_count = 16
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_v2477"]
 
-[node name="Test_Game" type="Node3D" unique_id=2078631919]
+[node name="Main" type="Node3D" unique_id=2078631919]
 script = ExtResource("1_4n16r")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1335427750]
@@ -58,10 +61,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 shape = SubResource("BoxShape3D_v2477")
 
 [node name="MainBase" parent="." unique_id=2008122253 groups=["base"] instance=ExtResource("2_4677a")]
-transform = Transform3D(0.997812, -0.04398458, 0.049362447, 0, 0.7466063, 0.66526616, -0.06611577, -0.66381055, 0.7449727, 0, 0, 36)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 36)
 MaxHealth = 250
 
-[node name="Players" type="Node3D" parent="." unique_id=1033291507 groups=["player"]]
+[node name="Players" type="Node3D" parent="." unique_id=1033291507 groups=["Players"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1081698, 0)
 script = ExtResource("3_4677a")
 
@@ -101,3 +104,9 @@ debug_custom_color = Color(0, 0.043137256, 0, 1)
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=98811051]
 navigation_mesh = SubResource("NavigationMesh_v2477")
 script = ExtResource("9_8ghn0")
+
+[node name="BuildMenu" parent="." unique_id=988395234 instance=ExtResource("11_ulx5c")]
+
+[node name="TowersRelay" type="Node3D" parent="." unique_id=189997987]
+script = ExtResource("12_j8ai1")
+MagicArrowTowerScene = ExtResource("10_3uwfa")

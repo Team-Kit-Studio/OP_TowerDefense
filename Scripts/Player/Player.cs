@@ -250,6 +250,9 @@ public partial class Player : CharacterBody3D
     private float _netYaw;
     private bool _hasNetState;
 
+    public bool IsBuildMenuOpen { get; set; }
+    public bool IsPlacingTower { get; set; }
+
     public bool IsThirdPerson { get { return _view == CameraView.ThirdPerson; } }
     public bool IsDead { get { return _dead; } }
 
@@ -353,17 +356,22 @@ public partial class Player : CharacterBody3D
         if (_dead || _hostLeft)
             return;
 
-        if (@event.IsActionPressed("attack_slash"))
-            Attack(0);
+        if (!IsPlacingTower)
+        {
+            if (@event.IsActionPressed("attack_slash"))
+                Attack(0);
 
-        if (@event.IsActionPressed("attack_thrust"))
-            Attack(1);
+            if (@event.IsActionPressed("attack_thrust"))
+                Attack(1);
+        }
 
         // Временная проверка: K — получить 10 урона.
         if (@event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.K)
             TakeDamage(10);
 
-        if (@event is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
+        if (@event is InputEventMouseMotion motion &&
+            Input.MouseMode == Input.MouseModeEnum.Captured &&
+            !IsBuildMenuOpen)
         {
             RotateY(-motion.Relative.X * MouseSensitivity);
 

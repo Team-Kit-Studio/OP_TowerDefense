@@ -1,0 +1,44 @@
+[gd_scene format=3 uid="uid://b1n6ip56pkhv6"]
+
+[ext_resource type="Script" uid="uid://xgp2diq6rkvd" path="res://Scripts/UI/BuildMenu.cs" id="1_hgq2k"]
+
+[node name="BuildMenu" type="CanvasLayer" unique_id=988395234]
+script = ExtResource("1_hgq2k")
+
+[node name="Panel" type="Panel" parent="." unique_id=518674402]
+anchors_preset = -1
+anchor_left = 0.80600005
+anchor_top = 0.023000002
+anchor_right = 0.98300004
+anchor_bottom = 0.41400003
+offset_left = 0.48791504
+offset_top = 0.095998764
+offset_right = -0.41601563
+offset_bottom = -0.2720337
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel" unique_id=1003768005]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.95600003
+anchor_bottom = 0.80200005
+offset_left = 14.0
+offset_top = 9.0
+offset_right = -0.06800842
+offset_bottom = 0.09399414
+
+[node name="Label" type="Label" parent="Panel/VBoxContainer" unique_id=592025238]
+layout_mode = 2
+text = "Меню строительства"
+horizontal_alignment = 1
+
+[node name="MagicArrowTowerButton" type="Button" parent="Panel/VBoxContainer" unique_id=1600430740]
+layout_mode = 2
+text = "Волшебная стрела"
+
+[node name="CloseMenuButton" type="Button" parent="Panel" unique_id=1284694713]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 212.0
+offset_right = 169.0
+offset_bottom = 246.0
+text = "Закрыть меню"

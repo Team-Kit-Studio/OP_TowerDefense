@@ -13,12 +13,15 @@
 [ext_resource type="Animation" uid="uid://ms38opivk8g2" path="res://Assets/tres-animations/Generals/Throw.res" id="8_miouo"]
 [ext_resource type="Animation" uid="uid://ctjjln6k7pqh1" path="res://Assets/tres-animations/Generals/Death_B.res" id="9_o3h8g"]
 [ext_resource type="Animation" uid="uid://5o23307t1m1a" path="res://Assets/tres-animations/Generals/Hit_A.res" id="10_ji083"]
-
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_v2477"]
-height = 2.3014336
+[ext_resource type="Script" uid="uid://dvspwdfvm7gq0" path="res://Scripts/Player/TowerPlacementController.cs" id="14_0u84n"]
+[ext_resource type="Material" uid="uid://cketjof28mbg7" path="res://Assets/3d_models/Buildings/Towers/TowersMaterials/PreviewValid.tres" id="15_6tu5v"]
+[ext_resource type="Material" uid="uid://bh7oxtmsmlgnc" path="res://Assets/3d_models/Buildings/Towers/TowersMaterials/PreviewInvalid.tres" id="16_spxdj"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_megsn"]
 radius = 0.2
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_v2477"]
+height = 2.3014336
 
 [sub_resource type="Animation" id="Animation_i5acl"]
 length = 0.001
@@ -134,6 +137,7 @@ _data = {
 }
 
 [node name="Player" type="CharacterBody3D" unique_id=44688009]
+collision_layer = 3
 script = ExtResource("1_rpqav")
 
 [node name="Model" parent="." unique_id=776462376 instance=ExtResource("2_gntrk")]
@@ -184,10 +188,6 @@ bone_idx = 14
 
 [node name="sword_1handed2" parent="Model/Rig_Medium/Skeleton3D/WeaponSlot" unique_id=569606520 groups=["fps_parts"] instance=ExtResource("3_0kmp4")]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1958230282]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.163836, 0)
-shape = SubResource("CapsuleShape3D_v2477")
-
 [node name="Head" type="Node3D" parent="." unique_id=1100600393]
 transform = Transform3D(1, 0, 0, 0, 0.99999994, 0, 0, 0, 0.99999994, 0, 1.6, 0)
 
@@ -201,31 +201,7 @@ current = true
 
 [node name="PlacementRay" type="RayCast3D" parent="Head/SpringArm3D/Camera3D" unique_id=1755302346]
 target_position = Vector3(0, 0, -7)
-collision_mask = 6
-
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1434232626]
-root_node = NodePath("../Model")
-libraries/ = SubResource("AnimationLibrary_5ixxa")
-libraries/temp = SubResource("AnimationLibrary_epg6k")
-
-[node name="Animator" type="Node" parent="." unique_id=748662865]
-script = ExtResource("3_gntrk")
-IdleAnimation = ExtResource("4_megsn")
-WalkAnimation = ExtResource("5_yoq75")
-RunAnimation = ExtResource("6_ksbbd")
-JumpAnimation = ExtResource("7_glx4g")
-AttackAnimation = ExtResource("8_miouo")
-DeathAnimation = ExtResource("9_o3h8g")
-HitAnimation = ExtResource("10_ji083")
-SlashAnimation = ExtResource("4_epg6k")
-ThrustAnimation = ExtResource("5_0u84n")
-
-[node name="Nameplate" type="Label3D" parent="." unique_id=1424803626]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
-pixel_size = 0.007
-billboard = 1
-text = "Игрок"
-font_size = 40
+collision_mask = 22
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=778841574]
 
@@ -286,5 +262,38 @@ custom_minimum_size = Vector2(320, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
 text = "В Меню"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1958230282]
+transform = Transform3D(1, 0, 0, 0, 0.99999994, 0, 0, 0, 0.99999994, 0, 1.163836, 0)
+shape = SubResource("CapsuleShape3D_v2477")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1434232626]
+root_node = NodePath("../Model")
+libraries/ = SubResource("AnimationLibrary_5ixxa")
+libraries/temp = SubResource("AnimationLibrary_epg6k")
+
+[node name="Animator" type="Node" parent="." unique_id=748662865]
+script = ExtResource("3_gntrk")
+IdleAnimation = ExtResource("4_megsn")
+WalkAnimation = ExtResource("5_yoq75")
+RunAnimation = ExtResource("6_ksbbd")
+JumpAnimation = ExtResource("7_glx4g")
+AttackAnimation = ExtResource("8_miouo")
+DeathAnimation = ExtResource("9_o3h8g")
+HitAnimation = ExtResource("10_ji083")
+SlashAnimation = ExtResource("4_epg6k")
+ThrustAnimation = ExtResource("5_0u84n")
+
+[node name="Nameplate" type="Label3D" parent="." unique_id=1424803626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+pixel_size = 0.007
+billboard = 1
+text = "Игрок"
+font_size = 40
+
+[node name="TowerPlacementController" type="Node3D" parent="." unique_id=517985032 groups=["Players"]]
+script = ExtResource("14_0u84n")
+_previewValidMaterial = ExtResource("15_6tu5v")
+_previewInvalidMaterial = ExtResource("16_spxdj")
 
 [editable path="Model"]

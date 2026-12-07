@@ -18,14 +18,15 @@ height = 0.4765625
 radial_segments = 6
 rings = 12
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x2ky3"]
+albedo_color = Color(0.63169146, 0.6609458, 0.675541, 1)
+
 [sub_resource type="CylinderMesh" id="CylinderMesh_kws2t"]
-top_radius = 0.49316406
-bottom_radius = 0.49316406
-height = 1.4838562
+material = SubResource("StandardMaterial3D_x2ky3")
+height = 1.5
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_8vpef"]
-height = 1.4943848
-radius = 0.49658203
+height = 1.5
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_muxgh"]
 radius = 8.005655
@@ -44,15 +45,16 @@ mesh = SubResource("CylinderMesh_muxgh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.029140234, 0)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1282948077]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74531555, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+layers = 2
 mesh = SubResource("CylinderMesh_kws2t")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=653783873]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7435303, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
 shape = SubResource("CylinderShape3D_8vpef")
 
 [node name="Area3D" type="Area3D" parent="." unique_id=105338935]
-collision_layer = 0
+collision_layer = 3
 collision_mask = 4
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D" unique_id=2142049602]
