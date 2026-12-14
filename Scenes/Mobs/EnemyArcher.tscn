@@ -184,7 +184,7 @@ _data = {
 }
 
 [node name="Enemy" type="CharacterBody3D" unique_id=1589566372 groups=["enemy"]]
-transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 2, 0)
 collision_layer = 7
 script = ExtResource("1_iwrur")
 EnemyType = 1
@@ -195,7 +195,7 @@ PlayerAttackRange = 7.5
 PlayerDamage = 21
 
 [node name="Model" parent="." unique_id=40809607 instance=ExtResource("2_iwrur")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.67494774, 0)
 
 [node name="Skeleton3D" parent="Model/Rig_Medium" parent_id_path=PackedInt32Array(40809607, 262256840) index="0" unique_id=1046849086]
 bones/3/rotation = Quaternion(0.10622514, -6.865224e-08, 7.3769655e-08, 0.9943422)
@@ -236,7 +236,7 @@ bone_idx = 12
 visible = false
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=797451586]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0162987, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34135088, 0)
 shape = SubResource("CapsuleShape3D_v2477")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=244682931]
@@ -256,7 +256,7 @@ DeathAnimation = ExtResource("8_sdj17")
 HitAnimation = ExtResource("9_ylaas")
 
 [node name="HealthLabel" type="Label3D" parent="." unique_id=12563614]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5791547, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.904207, 0)
 pixel_size = 0.009
 billboard = 1
 

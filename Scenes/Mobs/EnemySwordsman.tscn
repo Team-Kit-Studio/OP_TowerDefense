@@ -66,12 +66,8 @@ _data = {
 }
 
 [node name="Enemy" type="CharacterBody3D" unique_id=1589566372 groups=["enemy"]]
-<<<<<<< HEAD
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 2, 0)
 collision_layer = 7
-=======
-transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
-collision_layer = 2
->>>>>>> origin/main
 script = ExtResource("1_kv8cg")
 BaseDamage = 20
 AttackRange = 1.5
@@ -79,6 +75,7 @@ AttackInterval = 2.0
 MoveSpeed = 3.5
 
 [node name="Model" parent="." unique_id=802022639 instance=ExtResource("1_y3uwl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.66169643, 0)
 
 [node name="Rig_Medium" parent="Model" index="0" unique_id=1028404045]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
@@ -136,11 +133,7 @@ bones/21/scale = Vector3(0.99999976, 1.0000006, 0.9999992)
 bones/22/rotation = Quaternion(-8.934892e-05, 0.9202217, -0.3913977, 2.0290998e-05)
 bones/22/scale = Vector3(1.0000002, 0.9999979, 1.0000024)
 
-<<<<<<< HEAD
 [node name="head" parent="Model/Rig_Medium/Skeleton3D" index="0" unique_id=622526328]
-=======
-[node name="head" parent="Model/Rig_Medium/Skeleton3D" index="0" unique_id=2136488001]
->>>>>>> origin/main
 transform = Transform3D(0.99972045, -1.4014349e-09, 0.023646593, 1.3934147e-09, 0.9999998, 3.5568637e-10, -0.023646593, -3.2263736e-10, 0.99972045, -4.3038546e-09, 1.2278259, 1.5739471e-15)
 
 [node name="WeaponSlot" type="BoneAttachment3D" parent="Model/Rig_Medium/Skeleton3D" index="10" unique_id=1957477111]
@@ -160,7 +153,7 @@ shape = SubResource("BoxShape3D_v2477")
 debug_color = Color(1, 0, 0.023529412, 1)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=797451586]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1360496, -0.023997366)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47435316, -0.023997366)
 shape = SubResource("CapsuleShape3D_v2477")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=244682931]
@@ -179,18 +172,17 @@ DeathAnimation = ExtResource("5_najv3")
 HitAnimation = ExtResource("6_lea48")
 
 [node name="HealthLabel" type="Label3D" parent="." unique_id=12563614]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5791547, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9174583, 0)
 pixel_size = 0.009
 billboard = 1
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1909022887]
 
-<<<<<<< HEAD
 [node name="StatusEffectController" type="Node" parent="." unique_id=1830067388]
 script = ExtResource("14_ep4lm")
-=======
+
 [node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=266569896]
+transform = Transform3D(0.33333334, 0, 0, 0, 0.33333334, 0, 0, 0, 0.33333334, 0, -0.66169643, 0)
 stream = ExtResource("4_ep4lm")
->>>>>>> origin/main
 
 [editable path="Model"]

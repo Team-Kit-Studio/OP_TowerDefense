@@ -12,15 +12,16 @@ grow_amount = 0.69
 
 [sub_resource type="SphereMesh" id="SphereMesh_8vpef"]
 material = SubResource("StandardMaterial3D_muxgh")
-radius = 0.25
-height = 0.5
+radius = 0.7
+height = 1.4
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_0smt8"]
-radius = 0.25
+radius = 0.7
 
 [node name="FireballProjectile" type="Area3D" unique_id=822499176]
 script = ExtResource("1_ph4i2")
-TurnSpeed = 15.0
+Speed = 30.0
+TurnSpeed = 45.0
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1030758688]
 cast_shadow = 0

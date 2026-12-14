@@ -474,6 +474,7 @@ public partial class Game : Godot.Node3D
         player.Name = "Player_" + peerId;
         player.SetMultiplayerAuthority((int)peerId);
         player.Position = position;
+        player.AddToGroup("Players");
         _players.AddChild(player);
 
         ApplySpawnScale(player.Scale.X);

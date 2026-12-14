@@ -17,6 +17,7 @@
 [ext_resource type="Script" uid="uid://dvspwdfvm7gq0" path="res://Scripts/Player/TowerPlacementController.cs" id="14_0u84n"]
 [ext_resource type="Material" uid="uid://cketjof28mbg7" path="res://Assets/3d_models/Buildings/Towers/TowersMaterials/PreviewValid.tres" id="15_6tu5v"]
 [ext_resource type="Material" uid="uid://bh7oxtmsmlgnc" path="res://Assets/3d_models/Buildings/Towers/TowersMaterials/PreviewInvalid.tres" id="16_spxdj"]
+[ext_resource type="PackedScene" uid="uid://b1n6ip56pkhv6" path="res://Scenes/UI/BuildMenu.tscn" id="18_0objx"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_megsn"]
 radius = 0.2
@@ -169,7 +170,7 @@ script = ExtResource("1_rpqav")
 [node name="Model" parent="." unique_id=776462376 instance=ExtResource("2_gntrk")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
 
-[node name="Skeleton3D" parent="Model/Rig_Medium" parent_id_path=PackedInt32Array(776462376, 931091568) index="0" unique_id=287622798]
+[node name="Skeleton3D" parent="Model/Rig_Medium" parent_id_path=PackedInt32Array(776462376, 1308318712) index="0" unique_id=1699778580]
 bones/1/position = Vector3(0, 0.39206383, 0)
 bones/1/rotation = Quaternion(-1.11122625e-10, 0.043157753, 2.5724098e-09, 0.9990683)
 bones/2/rotation = Quaternion(-6.938893e-18, 7.1054274e-15, 4.93038e-32, 1)
@@ -229,6 +230,7 @@ margin = 0.2
 current = true
 
 [node name="PlacementRay" type="RayCast3D" parent="Head/SpringArm3D/Camera3D" unique_id=1755302346]
+transform = Transform3D(1, 0, 0, 0, 1.005, 0, 0, 0, 2, 0, 0, 0)
 target_position = Vector3(0, 0, -7)
 collision_mask = 22
 
@@ -321,11 +323,15 @@ billboard = 1
 text = "Игрок"
 font_size = 40
 
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=469067830]
+stream = ExtResource("4_0u84n")
+
+[node name="BuildMenu" parent="." unique_id=988395234 instance=ExtResource("18_0objx")]
+
 [node name="TowerPlacementController" type="Node3D" parent="." unique_id=517985032 groups=["Players"]]
+transform = Transform3D(1, 0, 0, 0, 0.99999994, 0, 0, 0, 0.99999994, 0, 0, 0)
 script = ExtResource("14_0u84n")
 _previewValidMaterial = ExtResource("15_6tu5v")
 _previewInvalidMaterial = ExtResource("16_spxdj")
-[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=469067830]
-stream = ExtResource("4_0u84n")
 
 [editable path="Model"]

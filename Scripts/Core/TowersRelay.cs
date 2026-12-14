@@ -3,51 +3,51 @@ using Godot;
 
 public partial class TowersRelay : Godot.Node3D
 {
-    public enum TowerType
-    {
-        MagicArrow,
-        Fireball
-    }
+	public enum TowerType
+	{
+		MagicArrow,
+		Fireball
+	}
 
-    [Export] public PackedScene MagicArrowTowerScene;
-    [Export] public PackedScene FireballTowerScene;
+	[Export] public PackedScene MagicArrowTowerScene;
+	[Export] public PackedScene FireballTowerScene;
 
-    private int _nextId = 1;
+	private int _nextId = 1;
 
-    public void SpawnTower(Vector3 position, TowerType towerType)
-    {
-        if (!Multiplayer.IsServer())
-            return;
+	public void SpawnTower(Vector3 position, TowerType towerType)
+	{
+		if (!Multiplayer.IsServer())
+			return;
 
-        int id = _nextId++;
+		int id = _nextId++;
 
-        Rpc(nameof(SpawnTowerRpc), id, position, (int)towerType);
-    }
+		Rpc(nameof(SpawnTowerRpc), id, position, (int)towerType);
+	}
 
-    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
-        TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void SpawnTowerRpc(int id, Vector3 position, int towerType)
-    {
-        if (HasNode("Tower_" + id))
-            return;
+	[Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true,
+		TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+	private void SpawnTowerRpc(int id, Vector3 position, int towerType)
+	{
+		if (HasNode("Tower_" + id))
+			return;
 
-        PackedScene towerScene = towerType switch
-        {
-            (int)TowerType.MagicArrow => MagicArrowTowerScene,
-            (int)TowerType.Fireball => FireballTowerScene,
-            _ => null
-        };
+		PackedScene towerScene = towerType switch
+		{
+			(int)TowerType.MagicArrow => MagicArrowTowerScene,
+			(int)TowerType.Fireball => FireballTowerScene,
+			_ => null
+		};
 
-        if (towerScene == null)
-        {
-            GD.PushError("TowersRelay: сцена башни не назначена или тип неизвестен!");
-            return;
-        }
+		if (towerScene == null)
+		{
+			GD.PushError("TowersRelay: сцена башни не назначена или тип неизвестен!");
+			return;
+		}
 
-        Godot.Node3D tower = towerScene.Instantiate<Godot.Node3D>();
-        tower.Name = "Tower_" + id;
+		Godot.Node3D tower = towerScene.Instantiate<Godot.Node3D>();
+		tower.Name = "Tower_" + id;
 
-        AddChild(tower);
-        tower.GlobalPosition = position;
-    }
+		AddChild(tower);
+		tower.GlobalPosition = position;
+	}
 }

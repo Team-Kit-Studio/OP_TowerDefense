@@ -109,6 +109,3 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28707194, 2.486543, 6.4864
 script = ExtResource("10_y8ow1")
 MagicArrowTowerScene = ExtResource("4_ovt37")
 FireballTowerScene = ExtResource("11_2bnbj")
-
-[node name="FireballTower" parent="." unique_id=1628934701 instance=ExtResource("11_2bnbj")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.510287, 2.145876, -20.933456)

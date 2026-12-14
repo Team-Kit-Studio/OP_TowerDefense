@@ -12,9 +12,9 @@ albedo_color = Color(0, 1, 1, 1)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_muxgh"]
 material = SubResource("StandardMaterial3D_qvjas")
-top_radius = 0.19384766
-bottom_radius = 0.19384766
-height = 0.4765625
+top_radius = 0.29882813
+bottom_radius = 0.29882813
+height = 1.0900879
 radial_segments = 6
 rings = 12
 
@@ -23,13 +23,16 @@ albedo_color = Color(0.63169146, 0.6609458, 0.675541, 1)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_kws2t"]
 material = SubResource("StandardMaterial3D_x2ky3")
-height = 1.5
+top_radius = 1.4
+bottom_radius = 1.4
+height = 4.0
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_8vpef"]
-height = 1.5
+height = 4.0
+radius = 1.4
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_muxgh"]
-radius = 8.005655
+radius = 15.0
 
 [node name="MagicArrowTower" type="StaticBody3D" unique_id=1771898777]
 collision_layer = 3
@@ -38,19 +41,19 @@ physics_material_override = SubResource("PhysicsMaterial_x0mv3")
 script = ExtResource("1_hlciy")
 
 [node name="Crystal" type="MeshInstance3D" parent="." unique_id=226880538]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9179027, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.03829, 0)
 mesh = SubResource("CylinderMesh_muxgh")
 
 [node name="ProjectileSpawn" type="Marker3D" parent="Crystal" unique_id=1531581878]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.029140234, 0)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1282948077]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 layers = 2
 mesh = SubResource("CylinderMesh_kws2t")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=653783873]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("CylinderShape3D_8vpef")
 
 [node name="Area3D" type="Area3D" parent="." unique_id=105338935]

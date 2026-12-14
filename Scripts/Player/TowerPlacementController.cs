@@ -1,6 +1,6 @@
 using Godot;
 
-public partial class TowerPlacementController : Godot.Node3D
+public partial class TowerPlacementController : Node3D
 {
 	[Export] private float _maxHeightDifference { get; set; } = 0.3f;
 	[Export] private float _groundOffset = 0.05f;
