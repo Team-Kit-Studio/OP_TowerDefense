@@ -1,9 +1,12 @@
 using Godot;
 
 /// <summary>
-/// Враг: идёт к базе по нарисованной линии, преследует подошедшего игрока и атакует его,
-/// возвращается на линию после отрыва. Обходит препятствия через NavigationAgent3D.
-/// Урон считает только сервер.
+/// Враг: идёт к базе по линии, привязанной к его точке спавна, преследует подошедшего
+/// игрока и атакует его, возвращается на линию после отрыва.
+/// Мечник бьёт только касанием оружия (Area3D HitBox) и не доворачивается во время удара.
+/// Лучник стреляет по прямой — от стрелы можно увернуться, лучник может поворачиваться во время стрельбы.
+/// Все мировые величины умножаются на Scale корня сцены. Урон считает только сервер.
+/// Звуки удара/смерти добавляются в анимации через AnimationPlayer.
 /// </summary>
 public partial class Enemy : CharacterBody3D
 {
@@ -69,11 +72,15 @@ public partial class Enemy : CharacterBody3D
 	[Export(PropertyHint.Range, "0,3,0.05")]
 	public float ShotReleaseDelay = 1.65f;
 
-	[ExportSubgroup("Скорость стрелы, м/с")]
-	[Export(PropertyHint.Range, "5,60,1")]
-	public float ArrowSpeed = 18.0f;
+    [ExportSubgroup("Скорость стрелы, м/с")]
+    [Export(PropertyHint.Range, "5,60,1")]
+    public float ArrowSpeed = 18.0f;
 
-	[ExportGroup("Отталкивание")]
+    [ExportSubgroup("Окно касания оружия, сек")]
+    [Export(PropertyHint.Range, "0.05,1,0.05")]
+    public float MeleeHitWindow = 0.25f;
+
+    [ExportGroup("Отталкивание")]
 
 	[ExportSubgroup("Сила отталкивания, м/с")]
 	[Export(PropertyHint.Range, "0,12,0.5")]
@@ -117,433 +124,625 @@ public partial class Enemy : CharacterBody3D
 
 	[Signal] public delegate void DiedEventHandler(int enemyId);
 
-	private PlayerAnimator _animator;
-	private Label3D _healthLabel;
-	private EnemiesRelay _relay;
-	private NavigationAgent3D _agent;
-	private CollisionShape3D _shape;
-	private Godot.Node3D _base;
-	private MainBaseScript _baseScript;
-	private Godot.Node3D _muzzle;
-	private AnimationPlayer _holdPlayer;
-
-	private Vector3[] _waypoints;
-	private int _waypointIndex;
-	private bool _aggroed;
-	private Player _chaseTarget;
-	private Vector3 _navTarget;
-	private bool _hasNavTarget;
-
-	private Player _pendingPlayer;
-	private bool _pendingPlayerDamage;
-	private long _pendingOwner;
-
-	private int _health;
-	private bool _dead;
-	private int _hitId;
-	private int _lastDamage;
-	private int _lastCrit;
-	private float _attackTimer;
-	private float _corpseTimer;
-	private double _sendTimer;
-	private float _gravity;
-
-	private bool _shotPending;
-	private float _shotTimer;
-	private bool _damagePending;
-	private float _damageTimer;
-
-	private Vector3 _knockback;
-	private float _knockTimer;
-	private float _faceTimer;
-	private float _faceYaw;
-
-	private Vector3 _netPosition;
-	private float _netYaw;
-	private bool _hasNetState;
-	private float _netSpeed;
-
-	public bool IsDead { get { return _dead; } }
-	public int Health { get { return _health; } }
-
-	public override void _Ready()
-	{
-		_animator = GetNodeOrNull<PlayerAnimator>("Animator");
-		_shape = GetNodeOrNull<CollisionShape3D>("CollisionShape3D");
-		_agent = GetNodeOrNull<NavigationAgent3D>("NavigationAgent3D");
-		_relay = GetParent() as EnemiesRelay;
-		_muzzle = FindNamed(this, "Muzzle");
-		_holdPlayer = GetNodeOrNull<AnimationPlayer>("HoldPlayer");
-
-		_healthLabel = FindNamed(this, "HealthLabel") as Label3D;
-		if (_healthLabel == null)
-			_healthLabel = FindNamed(this, "Label3D") as Label3D;
-
-		_health = MaxHealth;
-		_gravity = ProjectSettings.GetSetting("physics/3d/default_gravity").AsSingle();
-
-		Node baseNode = GetTree().GetFirstNodeInGroup("base");
-        _base = baseNode as Godot.Node3D;
-
-		if (baseNode != null)
-			_baseScript = FindBaseScript(baseNode);
-
-		if (_base == null)
-			GD.PushWarning("Enemy: база не найдена. Добавь узел базы в группу 'base'.");
-		else if (_baseScript == null)
-			GD.PushWarning("Enemy: в группе 'base' нет узла со скриптом MainBaseScript — урон не пройдёт.");
-
-		PickPath();
-		UpdateHealthLabel();
-	}
-
-	/// <summary>Случайно выбирает путь: линия Path3D или контейнер с маркерами.</summary>
-	private void PickPath()
-	{
-		Godot.Collections.Array<Node> paths = GetTree().GetNodesInGroup("enemy_path");
-		if (paths.Count == 0)
-			return;
-
-		Node chosen = paths[(int)(GD.Randi() % (uint)paths.Count)];
-
-		if (chosen is Path3D path3d && path3d.Curve != null)
-		{
-			Vector3[] baked = path3d.Curve.GetBakedPoints();
-			if (baked.Length == 0)
-				return;
-
-			_waypoints = new Vector3[baked.Length];
-			for (int i = 0; i < baked.Length; i++)
-				_waypoints[i] = path3d.ToGlobal(baked[i]);
-
-			return;
-		}
-
-        Godot.Node3D container = chosen as Godot.Node3D;
-		if (container == null)
-			return;
-
-        Godot.Collections.Array<Godot.Node3D> points = new Godot.Collections.Array<Godot.Node3D>();
-		foreach (Node child in container.GetChildren())
-		{
-			if (child is Godot.Node3D marker)
-				points.Add(marker);
-		}
-
-		if (points.Count == 0)
-			return;
-
-		_waypoints = new Vector3[points.Count];
-		for (int i = 0; i < points.Count; i++)
-			_waypoints[i] = points[i].GlobalPosition;
-	}
-
-	public override void _PhysicsProcess(double delta)
-	{
-		float dt = (float)delta;
-
-		if (Multiplayer.IsServer())
-		{
-			if (_dead)
-			{
-				_corpseTimer -= dt;
-				if (_corpseTimer <= 0.0f && _relay != null)
-					_relay.RemoveEnemy(EnemyId);
-			}
-			else
-			{
-				Simulate(dt);
-			}
-
-			BroadcastState(dt);
-		}
-		else
-		{
-			FollowNetworkState(dt);
-		}
-
-		float speed = Multiplayer.IsServer()
-			? new Vector2(Velocity.X, Velocity.Z).Length()
-			: _netSpeed;
-
-		if (_animator != null)
-			_animator.UpdateLocomotion(speed, true);
-
-		if (_holdPlayer != null && _animator != null)
-			_holdPlayer.ProcessMode = _animator.IsBusy
-				? ProcessModeEnum.Disabled
-				: ProcessModeEnum.Inherit;
-	}
-
-	private void Simulate(float dt)
-	{
-		Vector3 velocity = Velocity;
-
-		if (!IsOnFloor())
-			velocity.Y -= _gravity * dt;
-		else if (velocity.Y < 0.0f)
-			velocity.Y = -0.1f;
-
-		if (_base == null)
-		{
-			Velocity = velocity;
-			MoveAndSlide();
-			return;
-		}
-
-		UpdateAggro();
-
-		Vector3 targetPoint;
-		bool standAndAttack = false;
-
-		if (_aggroed && _chaseTarget != null)
-		{
-			targetPoint = _chaseTarget.GlobalPosition;
-
-			if ((targetPoint - GlobalPosition).Length() <= PlayerAttackRange)
-				standAndAttack = true;
-		}
-		else if (_waypoints != null && _waypointIndex < _waypoints.Length)
-		{
-			targetPoint = _waypoints[_waypointIndex];
-
-			if ((GlobalPosition - targetPoint).Length() < WaypointReach)
-			{
-				_waypointIndex++;
-				targetPoint = _waypointIndex < _waypoints.Length
-					? _waypoints[_waypointIndex]
-					: _base.GlobalPosition;
-			}
-		}
-		else
-		{
-			targetPoint = _base.GlobalPosition;
-		}
-
-		float baseDist = (_base.GlobalPosition - GlobalPosition).Length();
-		bool atBase = !_aggroed && baseDist <= AttackRange;
-
-		if (standAndAttack || atBase)
-		{
-			velocity.X = 0.0f;
-			velocity.Z = 0.0f;
-
-			Vector3 face = (standAndAttack && _chaseTarget != null
-				? _chaseTarget.GlobalPosition
-				: _base.GlobalPosition) - GlobalPosition;
-			face.Y = 0.0f;
-
-			if (face.LengthSquared() > 0.0001f)
-			{
-				float targetYaw = Mathf.Atan2(-face.X, -face.Z);
-				float yaw = Mathf.LerpAngle(Rotation.Y, targetYaw, Mathf.Clamp(TurnSpeed * dt, 0.0f, 1.0f));
-				Rotation = new Vector3(0.0f, yaw, 0.0f);
-			}
-
-			_attackTimer -= dt;
-			if (_attackTimer <= 0.0f)
-			{
-				_attackTimer = AttackInterval;
-
-				// Сохраняем цель только в момент начала атаки.
-				// Не перезаписываем, пока атака не завершится.
-				if (_pendingPlayer == null && !_pendingPlayerDamage)
-					_pendingPlayer = standAndAttack ? _chaseTarget : null;
-
-				if (_animator != null)
-					_animator.PlayAction("attack");
-
-				if (_relay != null)
-					_relay.Rpc("PushEnemyAttack", EnemyId);
-
-				_shotPending = true;
-				_shotTimer = EnemyType == 1 ? ShotReleaseDelay : AttackAnimDelay;
-			}
-		}
-		else
-		{
-			Vector3 dir = ChooseDirection(targetPoint);
-
-			velocity.X = dir.X * MoveSpeed;
-			velocity.Z = dir.Z * MoveSpeed;
-
-			if (dir.LengthSquared() > 0.0001f)
-			{
-				float targetYaw = Mathf.Atan2(-dir.X, -dir.Z);
-				float yaw = Mathf.LerpAngle(Rotation.Y, targetYaw, Mathf.Clamp(TurnSpeed * dt, 0.0f, 1.0f));
-				Rotation = new Vector3(0.0f, yaw, 0.0f);
-			}
-
-			// Сбрасываем таймер атаки только если нет активного выстрела или урона.
-			if (!_shotPending && !_damagePending)
-				_attackTimer = 0.0f;
-		}
-
-		if (_faceTimer > 0.0f)
-		{
-			_faceTimer -= dt;
-			float faceYaw = Mathf.LerpAngle(Rotation.Y, _faceYaw, Mathf.Clamp(TurnSpeed * 2.0f * dt, 0.0f, 1.0f));
-			Rotation = new Vector3(0.0f, faceYaw, 0.0f);
-		}
-
-		if (_knockTimer > 0.0f)
-		{
-			_knockTimer -= dt;
-			float k = Mathf.Clamp(_knockTimer / KnockbackTime, 0.0f, 1.0f);
-			velocity.X += _knockback.X * k;
-			velocity.Z += _knockback.Z * k;
-		}
-
-		if (_shotPending)
-		{
-			_shotTimer -= dt;
-			if (_shotTimer <= 0.0f)
-			{
-				_shotPending = false;
-				ReleaseAttack();
-			}
-		}
-
-		if (_damagePending)
-		{
-			_damageTimer -= dt;
-			if (_damageTimer <= 0.0f)
-			{
-				_damagePending = false;
-
-				if (_pendingPlayerDamage)
-				{
-					if (_relay != null)
-						_relay.Rpc("PushPlayerDamage", _pendingOwner, PlayerDamage);
-				}
-				else if (_baseScript != null)
-				{
-					_baseScript.TakeDamage(BaseDamage);
-				}
-				else
-				{
-					GD.PushWarning("Enemy: нет MainBaseScript — урон по базе не проходит");
-				}
-
-				// Сбрасываем цель после завершения атаки.
-				_pendingPlayer = null;
-				_pendingPlayerDamage = false;
-			}
-		}
-
-		Velocity = velocity;
-		MoveAndSlide();
-	}
-
-	private void UpdateAggro()
-	{
-		Player nearest = null;
-		float nearestDist = float.MaxValue;
-
-		foreach (Node node in GetTree().GetNodesInGroup("player"))
-		{
-			Player player = node as Player;
-			if (player == null || player.IsDead)
-				continue;
-
-			float d = (player.GlobalPosition - GlobalPosition).Length();
-			if (d < nearestDist)
-			{
-				nearestDist = d;
-				nearest = player;
-			}
-		}
-
-		if (_aggroed)
-		{
-			bool targetGone = _chaseTarget == null || !IsInstanceValid(_chaseTarget) || _chaseTarget.IsDead;
-			if (targetGone || nearestDist > BreakRadius)
-			{
-				_aggroed = false;
-				_chaseTarget = null;
-				_hasNavTarget = false;
-			}
-		}
-		else if (nearestDist <= AggroRadius)
-		{
-			_aggroed = true;
-			_chaseTarget = nearest;
-		}
-	}
-
-	private Vector3 ChooseDirection(Vector3 targetPoint)
-	{
-		Vector3 direct = targetPoint - GlobalPosition;
-		direct.Y = 0.0f;
-
-		if (_agent == null)
-			return direct.LengthSquared() > 0.0001f ? direct.Normalized() : Vector3.Zero;
-
-		if (!_hasNavTarget || (_navTarget - targetPoint).LengthSquared() > 0.09f)
-		{
-			_navTarget = targetPoint;
-			_hasNavTarget = true;
-			_agent.TargetPosition = targetPoint;
-		}
-
-		Vector3 next = _agent.GetNextPathPosition() - GlobalPosition;
-		next.Y = 0.0f;
-
-		if (next.LengthSquared() > 0.0001f)
-			return next.Normalized();
-
-		return direct.LengthSquared() > 0.0001f ? direct.Normalized() : Vector3.Zero;
-	}
-
-	/// <summary>Мечник бьёт сразу, лучник выпускает стрелу и ждёт полёта. Цель — игрок или база.</summary>
-	private void ReleaseAttack()
-	{
-		Vector3 from = _muzzle != null
-			? _muzzle.GlobalPosition
-			: GlobalPosition + Vector3.Up * 1.3f + (-GlobalTransform.Basis.Z) * 0.6f;
-
-		if (_pendingPlayer != null && IsInstanceValid(_pendingPlayer) && !_pendingPlayer.IsDead)
-		{
-			Vector3 to = _pendingPlayer.GlobalPosition + Vector3.Up * 1.0f;
-
-			_pendingOwner = _pendingPlayer.GetMultiplayerAuthority();
-			_pendingPlayerDamage = true;
-
-			if (EnemyType == 1)
-			{
-				if (_relay != null)
-					_relay.Rpc("SpawnArrowRpc", from, to, ArrowSpeed);
-
-				_damageTimer = from.DistanceTo(to) / Mathf.Max(1.0f, ArrowSpeed);
-			}
-			else
-			{
-				_damageTimer = 0.0f;
-			}
-
-			_damagePending = true;
-			return;
-		}
-
-		_pendingPlayerDamage = false;
-
-		if (EnemyType != 1)
-		{
-			_damagePending = true;
-			_damageTimer = 0.0f;
-			return;
-		}
-
-		Vector3 toBase = _base.GlobalPosition + Vector3.Up * 1.0f;
-
-		if (_relay != null)
-			_relay.Rpc("SpawnArrowRpc", from, toBase, ArrowSpeed);
-
-		_damagePending = true;
-		_damageTimer = from.DistanceTo(toBase) / Mathf.Max(1.0f, ArrowSpeed);
-	}
-
-	public void ApplyDamage(DamageInfo damage)
+
+    private PlayerAnimator _animator;
+    private Label3D _healthLabel;
+    private EnemiesRelay _relay;
+    private NavigationAgent3D _agent;
+    private CollisionShape3D _shape;
+    private Node3D _base;
+    private MainBaseScript _baseScript;
+    private Node3D _muzzle;
+    private AnimationPlayer _holdPlayer;
+    private Area3D _hitArea;
+
+    private float _muzzleUp = 1.3f;
+    private float _muzzleForward = 0.6f;
+
+    private bool _hitAreaActive;
+    private float _hitAreaTimer;
+    private bool _meleeHitDone;
+    private bool _faceLocked;
+
+    private Vector3[] _waypoints;
+    private int _waypointIndex;
+    private bool _pathReady;
+    private bool _aggroed;
+    private Player _chaseTarget;
+    private Vector3 _navTarget;
+    private bool _hasNavTarget;
+
+    private Player _pendingPlayer;
+    private bool _pendingPlayerDamage;
+    private long _pendingOwner;
+
+    private int _health;
+    private bool _dead;
+    private int _hitId;
+    private int _lastDamage;
+    private int _lastCrit;
+    private float _attackTimer;
+    private float _corpseTimer;
+    private double _sendTimer;
+    private float _gravity;
+
+    private bool _shotPending;
+    private float _shotTimer;
+    private bool _damagePending;
+    private float _damageTimer;
+
+    private Vector3 _knockback;
+    private float _knockTimer;
+    private float _faceTimer;
+    private float _faceYaw;
+
+    private Vector3 _netPosition;
+    private float _netYaw;
+    private bool _hasNetState;
+    private float _netSpeed;
+
+    public bool IsDead { get { return _dead; } }
+    public int Health { get { return _health; } }
+
+    public override void _Ready()
+    {
+        _animator = GetNodeOrNull<PlayerAnimator>("Animator");
+        _shape = FindNamed(this, "CollisionShape3D") as CollisionShape3D;
+        _agent = GetNodeOrNull<NavigationAgent3D>("NavigationAgent3D");
+        _relay = GetParent() as EnemiesRelay;
+        _muzzle = FindNamed(this, "Muzzle");
+        _holdPlayer = GetNodeOrNull<AnimationPlayer>("HoldPlayer");
+
+        _hitArea = FindNamed(this, "HitBox") as Area3D;
+
+        if (_hitArea != null)
+        {
+            _hitArea.Monitoring = false;
+            _hitArea.BodyEntered += OnHitAreaBodyEntered;
+        }
+
+        _healthLabel = FindNamed(this, "HealthLabel") as Label3D;
+
+        if (_healthLabel == null)
+            _healthLabel = FindNamed(this, "Label3D") as Label3D;
+
+        _health = MaxHealth;
+
+        float s = Scale.X;
+
+        AggroRadius *= s;
+        BreakRadius *= s;
+        WaypointReach *= s;
+        AttackRange *= s;
+        PlayerAttackRange *= s;
+        MoveSpeed *= s;
+        KnockbackForce *= s;
+        ArrowSpeed *= s;
+
+        _muzzleUp = 1.3f * s;
+        _muzzleForward = 0.6f * s;
+
+        _gravity = ProjectSettings
+            .GetSetting("physics/3d/default_gravity")
+            .AsSingle() * s;
+
+        Node baseNode = GetTree().GetFirstNodeInGroup("base");
+        _base = baseNode as Node3D;
+
+        if (baseNode != null)
+            _baseScript = FindBaseScript(baseNode);
+
+        if (_base == null)
+            GD.PushWarning("Enemy: база не найдена. Добавь узел базы в группу 'base'.");
+        else if (_baseScript == null)
+            GD.PushWarning("Enemy: в группе 'base' нет узла со скриптом MainBaseScript — урон не пройдёт.");
+
+        UpdateHealthLabel();
+    }
+
+    /// <summary>Случайно выбирает путь: линия Path3D или контейнер с маркерами.</summary>
+    public override void _PhysicsProcess(double delta)
+    {
+        float dt = (float)delta;
+
+        if (Multiplayer.IsServer())
+        {
+            if (_dead)
+            {
+                _corpseTimer -= dt;
+
+                if (_corpseTimer <= 0.0f && _relay != null)
+                    _relay.RemoveEnemy(EnemyId);
+            }
+            else
+            {
+                if (!_pathReady)
+                {
+                    PickPath();
+                    _pathReady = true;
+                }
+
+                Simulate(dt);
+            }
+
+            BroadcastState(dt);
+        }
+        else
+        {
+            FollowNetworkState(dt);
+        }
+
+        float speed = Multiplayer.IsServer()
+            ? new Vector2(Velocity.X, Velocity.Z).Length()
+            : _netSpeed;
+
+        if (_animator != null)
+            _animator.UpdateLocomotion(speed, true);
+
+        if (_holdPlayer != null && _animator != null)
+            _holdPlayer.ProcessMode = _animator.IsBusy
+                ? ProcessModeEnum.Disabled
+                : ProcessModeEnum.Inherit;
+    }
+
+    private void PickPath()
+    {
+        Godot.Collections.Array<Node> paths =
+            GetTree().GetNodesInGroup("enemy_path");
+
+        if (paths.Count == 0)
+            return;
+
+        Vector3[] best = null;
+        float bestDist = float.MaxValue;
+
+        foreach (Node node in paths)
+        {
+            if (node is Path3D path3d && path3d.Curve != null)
+            {
+                Vector3[] baked = path3d.Curve.GetBakedPoints();
+
+                if (baked.Length < 2)
+                    continue;
+
+                Vector3 first = path3d.ToGlobal(baked[0]);
+                Vector3 last = path3d.ToGlobal(baked[baked.Length - 1]);
+
+                float dFirst = (first - GlobalPosition).LengthSquared();
+                float dLast = (last - GlobalPosition).LengthSquared();
+                float d = Mathf.Min(dFirst, dLast);
+
+                if (d < bestDist)
+                {
+                    bestDist = d;
+
+                    if (dLast < dFirst)
+                        System.Array.Reverse(baked);
+
+                    best = new Vector3[baked.Length];
+
+                    for (int i = 0; i < baked.Length; i++)
+                        best[i] = path3d.ToGlobal(baked[i]);
+                }
+            }
+        }
+
+        if (best != null)
+        {
+            _waypoints = best;
+            return;
+        }
+
+        Node chosen = paths[(int)(GD.Randi() % (uint)paths.Count)];
+        Node3D container = chosen as Node3D;
+
+        if (container == null)
+            return;
+
+        Godot.Collections.Array<Node3D> points =
+            new Godot.Collections.Array<Node3D>();
+
+        foreach (Node child in container.GetChildren())
+        {
+            if (child is Node3D marker)
+                points.Add(marker);
+        }
+
+        if (points.Count == 0)
+            return;
+
+        _waypoints = new Vector3[points.Count];
+
+        for (int i = 0; i < points.Count; i++)
+            _waypoints[i] = points[i].GlobalPosition;
+    }
+
+    private void Simulate(float dt)
+    {
+        Vector3 velocity = Velocity;
+
+        if (!IsOnFloor())
+            velocity.Y -= _gravity * dt;
+        else if (velocity.Y < 0.0f)
+            velocity.Y = -0.1f;
+
+        if (_base == null)
+        {
+            Velocity = velocity;
+            MoveAndSlide();
+            return;
+        }
+
+        UpdateAggro();
+
+        Vector3 targetPoint;
+        bool standAndAttack = false;
+
+        if (_aggroed && _chaseTarget != null)
+        {
+            targetPoint = _chaseTarget.GlobalPosition;
+
+            if ((targetPoint - GlobalPosition).Length() <= PlayerAttackRange)
+                standAndAttack = true;
+        }
+        else if (_waypoints != null && _waypointIndex < _waypoints.Length)
+        {
+            targetPoint = _waypoints[_waypointIndex];
+
+            if ((GlobalPosition - targetPoint).Length() < WaypointReach)
+            {
+                _waypointIndex++;
+
+                targetPoint = _waypointIndex < _waypoints.Length
+                    ? _waypoints[_waypointIndex]
+                    : _base.GlobalPosition;
+            }
+        }
+        else
+        {
+            targetPoint = _base.GlobalPosition;
+        }
+
+        float baseDist = (_base.GlobalPosition - GlobalPosition).Length();
+        bool atBase = !_aggroed && baseDist <= AttackRange;
+
+        if (standAndAttack || atBase)
+        {
+            velocity.X = 0.0f;
+            velocity.Z = 0.0f;
+
+            if (!_faceLocked || EnemyType == 1)
+            {
+                Vector3 face = (standAndAttack && _chaseTarget != null
+                    ? _chaseTarget.GlobalPosition
+                    : _base.GlobalPosition) - GlobalPosition;
+
+                face.Y = 0.0f;
+
+                if (face.LengthSquared() > 0.0001f)
+                {
+                    float targetYaw = Mathf.Atan2(-face.X, -face.Z);
+
+                    float yaw = Mathf.LerpAngle(
+                        Rotation.Y,
+                        targetYaw,
+                        Mathf.Clamp(TurnSpeed * dt, 0.0f, 1.0f)
+                    );
+
+                    Rotation = new Vector3(0.0f, yaw, 0.0f);
+                }
+            }
+
+            _attackTimer -= dt;
+
+            if (_attackTimer <= 0.0f)
+            {
+                _attackTimer = AttackInterval;
+                _faceLocked = true;
+
+                if (_pendingPlayer == null && !_pendingPlayerDamage)
+                    _pendingPlayer = standAndAttack ? _chaseTarget : null;
+
+                if (_animator != null)
+                    _animator.PlayAction("attack");
+
+                if (_relay != null)
+                    _relay.Rpc("PushEnemyAttack", EnemyId);
+
+                _shotPending = true;
+                _shotTimer = EnemyType == 1
+                    ? ShotReleaseDelay
+                    : AttackAnimDelay;
+            }
+        }
+        else
+        {
+            Vector3 dir = ChooseDirection(targetPoint);
+
+            velocity.X = dir.X * MoveSpeed;
+            velocity.Z = dir.Z * MoveSpeed;
+
+            if (dir.LengthSquared() > 0.0001f)
+            {
+                float targetYaw = Mathf.Atan2(-dir.X, -dir.Z);
+
+                float yaw = Mathf.LerpAngle(
+                    Rotation.Y,
+                    targetYaw,
+                    Mathf.Clamp(TurnSpeed * dt, 0.0f, 1.0f)
+                );
+
+                Rotation = new Vector3(0.0f, yaw, 0.0f);
+            }
+
+            if (!_shotPending && !_damagePending)
+                _attackTimer = 0.0f;
+        }
+
+        if (_faceTimer > 0.0f)
+        {
+            _faceTimer -= dt;
+
+            float faceYaw = Mathf.LerpAngle(
+                Rotation.Y,
+                _faceYaw,
+                Mathf.Clamp(TurnSpeed * 2.0f * dt, 0.0f, 1.0f)
+            );
+
+            Rotation = new Vector3(0.0f, faceYaw, 0.0f);
+        }
+
+        if (_knockTimer > 0.0f)
+        {
+            _knockTimer -= dt;
+
+            float k = Mathf.Clamp(
+                _knockTimer / KnockbackTime,
+                0.0f,
+                1.0f
+            );
+
+            velocity.X += _knockback.X * k;
+            velocity.Z += _knockback.Z * k;
+        }
+
+        if (_hitAreaActive)
+        {
+            _hitAreaTimer -= dt;
+
+            if (_hitAreaTimer <= 0.0f)
+            {
+                SetHitAreaActive(false);
+                _faceLocked = false;
+                _pendingPlayer = null;
+            }
+        }
+
+        if (_shotPending)
+        {
+            _shotTimer -= dt;
+
+            if (_shotTimer <= 0.0f)
+            {
+                _shotPending = false;
+                ReleaseAttack();
+            }
+        }
+
+        if (_damagePending)
+        {
+            _damageTimer -= dt;
+
+            if (_damageTimer <= 0.0f)
+            {
+                _damagePending = false;
+
+                if (_pendingPlayerDamage)
+                {
+                    if (_relay != null)
+                    {
+                        _relay.Rpc(
+                            "PushPlayerDamage",
+                            _pendingOwner,
+                            PlayerDamage,
+                            GlobalPosition
+                        );
+                    }
+                }
+                else if (_baseScript != null)
+                {
+                    _baseScript.TakeDamage(BaseDamage);
+                }
+                else
+                {
+                    GD.PushWarning(
+                        "Enemy: нет MainBaseScript — урон по базе не проходит"
+                    );
+                }
+
+                _pendingPlayer = null;
+                _pendingPlayerDamage = false;
+            }
+        }
+
+        Velocity = velocity;
+        MoveAndSlide();
+    }
+
+    private void UpdateAggro()
+{
+    Player nearest = null;
+    float nearestDist = float.MaxValue;
+
+    foreach (Node node in GetTree().GetNodesInGroup("player"))
+    {
+        Player player = node as Player;
+
+        if (player == null || player.IsDead)
+            continue;
+
+        float d = (player.GlobalPosition - GlobalPosition).Length();
+
+        if (d < nearestDist)
+        {
+            nearestDist = d;
+            nearest = player;
+        }
+    }
+
+    if (_aggroed)
+    {
+        bool targetGone =
+            _chaseTarget == null ||
+            !IsInstanceValid(_chaseTarget) ||
+            _chaseTarget.IsDead;
+
+        if (targetGone || nearestDist > BreakRadius)
+        {
+            _aggroed = false;
+            _chaseTarget = null;
+            _hasNavTarget = false;
+        }
+    }
+    else if (nearestDist <= AggroRadius)
+    {
+        _aggroed = true;
+        _chaseTarget = nearest;
+    }
+}
+
+private Vector3 ChooseDirection(Vector3 targetPoint)
+{
+    Vector3 direct = targetPoint - GlobalPosition;
+    direct.Y = 0.0f;
+
+    if (_agent == null)
+        return direct.LengthSquared() > 0.0001f
+            ? direct.Normalized()
+            : Vector3.Zero;
+
+    if (!_hasNavTarget ||
+        (_navTarget - targetPoint).LengthSquared() > 0.09f)
+    {
+        _navTarget = targetPoint;
+        _hasNavTarget = true;
+        _agent.TargetPosition = targetPoint;
+    }
+
+    Vector3 next = _agent.GetNextPathPosition() - GlobalPosition;
+    next.Y = 0.0f;
+
+    if (next.LengthSquared() > 0.0001f)
+        return next.Normalized();
+
+    return direct.LengthSquared() > 0.0001f
+        ? direct.Normalized()
+        : Vector3.Zero;
+}
+    private void ReleaseAttack()
+    {
+        Vector3 from = _muzzle != null
+            ? _muzzle.GlobalPosition
+            : GlobalPosition + Vector3.Up * _muzzleUp + (-GlobalTransform.Basis.Z) * _muzzleForward;
+
+        if (_pendingPlayer != null && IsInstanceValid(_pendingPlayer) && !_pendingPlayer.IsDead)
+        {
+            if (EnemyType == 1)
+            {
+                Vector3 to = _pendingPlayer.GlobalPosition + Vector3.Up * _pendingPlayer.Scale.X;
+
+                if (_relay != null)
+                {
+                    _relay.SpawnArrow(
+                        from,
+                        to,
+                        ArrowSpeed,
+                        Scale.X,
+                        _pendingPlayer.GetMultiplayerAuthority(),
+                        PlayerDamage
+                    );
+                }
+
+                _pendingPlayer = null;
+                _pendingPlayerDamage = false;
+                _faceLocked = false;
+                return;
+            }
+
+            if (_hitArea != null)
+            {
+                _meleeHitDone = false;
+                SetHitAreaActive(true);
+                _hitAreaTimer = MeleeHitWindow;
+            }
+            else
+            {
+                _pendingOwner = _pendingPlayer.GetMultiplayerAuthority();
+                _pendingPlayerDamage = true;
+                _damagePending = true;
+                _damageTimer = 0.0f;
+                _faceLocked = false;
+            }
+
+            return;
+        }
+
+        _pendingPlayerDamage = false;
+        _faceLocked = false;
+
+        if (EnemyType == 1)
+        {
+            if (_base == null)
+                return;
+
+            Vector3 toBase = _base.GlobalPosition + Vector3.Up;
+
+            if (_relay != null)
+                _relay.SpawnArrow(from, toBase, ArrowSpeed, Scale.X, -1, BaseDamage);
+
+            return;
+        }
+
+        _damagePending = true;
+        _damageTimer = 0.0f;
+    }
+
+    private void SetHitAreaActive(bool active)
+    {
+        _hitAreaActive = active;
+
+        if (_hitArea != null)
+            _hitArea.SetDeferred("monitoring", active);
+    }
+
+    private void OnHitAreaBodyEntered(Node body)
+    {
+        if (!Multiplayer.IsServer() || !_hitAreaActive || _meleeHitDone)
+            return;
+
+        if (body is not Player player || player.IsDead)
+            return;
+
+        _meleeHitDone = true;
+
+        if (_relay != null)
+        {
+            _relay.Rpc(
+                "PushPlayerDamage",
+                player.GetMultiplayerAuthority(),
+                PlayerDamage,
+                GlobalPosition
+            );
+        }
+
+        _pendingPlayer = null;
+        _pendingPlayerDamage = false;
+        _faceLocked = false;
+
+        SetHitAreaActive(false);
+    }
+
+    public void ApplyDamage(DamageInfo damage)
 	{
 		if (!Multiplayer.IsServer() || _dead)
 			return;

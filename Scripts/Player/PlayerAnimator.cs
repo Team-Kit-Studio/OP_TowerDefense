@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 /// <summary>
 /// Переводчик «состояние персонажа → анимация» для игрока и врагов.
-/// Каждый персонаж работает со своей копией клипа.
+/// Пороги ходьбы/бега умножаются на масштаб владельца, чтобы анимации
+/// переключались корректно при любом Scale корня.
 /// </summary>
 public partial class PlayerAnimator : Node
 {
@@ -20,6 +21,10 @@ public partial class PlayerAnimator : Node
     [ExportSubgroup("Скорость, с которой считается бег")]
     [Export(PropertyHint.Range, "1,15,0.1")]
     public float RunThreshold = 5.2f;
+
+    [ExportSubgroup("Скорость обычной ходьбы (анимация x1)")]
+    [Export(PropertyHint.Range, "1,40,0.1")]
+    public float WalkReferenceSpeed = 4.5f;
 
     [ExportGroup("Клипы — перетащи сюда .res файлы анимаций")]
 
@@ -47,6 +52,13 @@ public partial class PlayerAnimator : Node
             GD.PushWarning("PlayerAnimator: AnimationPlayer не найден по пути " + TargetPath);
             return;
         }
+
+        // Пороги берём от масштаба владельца (корень персонажа — родитель).
+        Node3D owner = GetParent() as Node3D;
+        float s = owner != null ? owner.Scale.X : 1.0f;
+
+        RunThreshold *= s;
+        WalkReferenceSpeed *= s;
 
         AnimationLibrary library = new AnimationLibrary();
         AddClip(library, "idle", IdleAnimation, true);
@@ -115,7 +127,7 @@ public partial class PlayerAnimator : Node
         else
         {
             Play("walk");
-            _player.SpeedScale = Mathf.Clamp(speed / 3.0f, 0.6f, 1.5f);
+            _player.SpeedScale = Mathf.Clamp(speed / WalkReferenceSpeed, 0.6f, 1.4f);
         }
     }
 

@@ -53,11 +53,14 @@ public partial class MainBaseScript : StaticBody3D
         Rpc("SyncBaseState", _currentHealth, _isDestroyed);
     }
 
+    /// <summary>Обновляем и экспорты, и внутренние поля — иначе клиент показывает старое HP.</summary>
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = false,
          TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void SyncBaseState(int health, bool destroyed)
     {
         SyncHealth = health;
         SyncDestroyed = destroyed;
+        _currentHealth = health;
+        _isDestroyed = destroyed;
     }
 }

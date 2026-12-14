@@ -9,27 +9,29 @@ public enum CameraView
 
 /// <summary>
 /// Игрок: движение, две камеры, руки и оружие в первом лице, ник, здоровье,
-/// смерть, удары с выпадом, урон по врагам, экран «хост вышел».
+/// смерть, удары с выпадом, урон по врагам, отталкивание при получении урона,
+/// экран «хост вышел». Мировые величины умножаются на Scale корня сцены.
+/// Звуки попадания по врагу добавляются в анимации через AnimationPlayer.
 /// </summary>
 public partial class Player : CharacterBody3D
 {
-    private const float SlashLungeSpeed = 6.0f;
     private const float SlashLungeDelay = 0.12f;
     private const float SlashLungeTime = 0.26f;
-
-    private const float ThrustLungeSpeed = 10.0f;
     private const float ThrustLungeDelay = 0.10f;
     private const float ThrustLungeTime = 0.24f;
-
     private const float LungeFovKick = 7.0f;
     private const float AirLungeScale = 0.6f;
-
     private const float HitDelaySlash = 0.28f;
     private const float HitDelayThrust = 0.22f;
-    private const float HitReach = 1.6f;
-    private const float HitHeight = 1.0f;
-    private const uint EnemyLayer = 2;
 
+    private float _slashLungeSpeed = 6.0f;
+    private float _thrustLungeSpeed = 10.0f;
+    private float _hitReach = 1.6f;
+    private float _hitHeight = 1.0f;
+    private float _hitKnockForce = 6.0f;
+    private float _hitKnockTime = 0.2f;
+
+    private const uint EnemyLayer = 2;
     private const string FpsPartsGroup = "fps_parts";
 
     [ExportGroup("Движение")]
@@ -49,6 +51,16 @@ public partial class Player : CharacterBody3D
     [ExportSubgroup("Прыжок: 4.5 — примерно 1 метр")]
     [Export(PropertyHint.Range, "2,10,0.1")]
     public float JumpVelocity = 4.5f;
+
+    [ExportGroup("Отталкивание при уроне")]
+
+    [ExportSubgroup("Сила отталкивания, м/с")]
+    [Export(PropertyHint.Range, "0,20,0.5")]
+    public float HitKnockbackForce = 6.0f;
+
+    [ExportSubgroup("Длительность отталкивания, сек")]
+    [Export(PropertyHint.Range, "0.05,1,0.05")]
+    public float HitKnockbackTime = 0.2f;
 
     [ExportGroup("Камера")]
 
@@ -128,7 +140,7 @@ public partial class Player : CharacterBody3D
     [ExportGroup("Смерть")]
 
     [ExportSubgroup("Путь к сцене главного меню")]
-    [Export] public string MenuScenePath = "res://Scenes/Main_Menu/Main_menu.tscn";
+    [Export] public string MenuScenePath = "res://Scenes/Menu/Main_menu.tscn";
 
     [ExportSubgroup("Мёртв ли игрок (заполняется по сети)")]
     [Export]
@@ -148,6 +160,7 @@ public partial class Player : CharacterBody3D
                 _lunging = false;
                 _lungeSpeedNow = 0.0f;
                 _hitPending = false;
+                _knockTimer = 0.0f;
 
                 if (_animator != null)
                     _animator.PlayDeath();
@@ -216,6 +229,7 @@ public partial class Player : CharacterBody3D
     private Button _respawnButton;
     private PlayersRelay _relay;
     private EnemiesRelay _enemyRelay;
+    private Game _game;
     private BoxShape3D _hitShape;
 
     private string _nickname = "";
@@ -240,6 +254,9 @@ public partial class Player : CharacterBody3D
     private float _lungeSpeedNow;
     private Vector3 _lungeDirection = Vector3.Forward;
     private float _fovKick;
+
+    private Vector3 _knockback;
+    private float _knockTimer;
 
     private bool _hitPending;
     private float _hitTimer;
@@ -270,9 +287,26 @@ public partial class Player : CharacterBody3D
         _deathScreen = GetNodeOrNull<Control>("HUD/DeathScreen");
         _relay = GetParent() as PlayersRelay;
         _enemyRelay = GetTree().GetFirstNodeInGroup("enemies") as EnemiesRelay;
+        _game = GetTree().GetFirstNodeInGroup("game") as Game;
+
+        // Все мировые величины берём от собственного масштаба корня.
+        float s = Scale.X;
+
+        _slashLungeSpeed = 6.0f * s;
+        _thrustLungeSpeed = 10.0f * s;
+        _hitReach = 1.6f * s;
+        _hitHeight = 1.0f * s;
+        _hitKnockForce = HitKnockbackForce * s;
+        _hitKnockTime = HitKnockbackTime;
 
         _hitShape = new BoxShape3D();
-        _hitShape.Size = new Vector3(1.6f, 1.4f, 2.0f);
+        // Коробка тянется от игрока до reach: центр ставим на полпути, глубина = reach.
+        _hitShape.Size = new Vector3(1.6f * s, 1.4f * s, _hitReach);
+
+        WalkSpeed *= s;
+        SprintSpeed *= s;
+        Acceleration *= s;
+        JumpVelocity *= s;
 
         if (_deathScreen != null)
             _deathScreen.Visible = false;
@@ -325,7 +359,8 @@ public partial class Player : CharacterBody3D
         if (NetworkManager.Instance != null)
             NetworkManager.Instance.HostLeft += OnHostLeft;
 
-        _gravity = ProjectSettings.GetSetting("physics/3d/default_gravity").AsSingle();
+        // Гравитацию тоже масштабируем: иначе прыжок растёт как квадрат скорости.
+        _gravity = ProjectSettings.GetSetting("physics/3d/default_gravity").AsSingle() * s;
 
         _tpsDistance = ThirdPersonDistance;
         _view = StartView;
@@ -354,6 +389,9 @@ public partial class Player : CharacterBody3D
             return;
 
         if (_dead || _hostLeft)
+            return;
+
+        if (_game != null && _game.IsMenuOpen)
             return;
 
         if (!IsPlacingTower)
@@ -441,6 +479,8 @@ public partial class Player : CharacterBody3D
             return;
         }
 
+        bool menuOpen = _game != null && _game.IsMenuOpen;
+
         Vector3 velocity = Velocity;
 
         if (!IsOnFloor())
@@ -448,7 +488,7 @@ public partial class Player : CharacterBody3D
         else if (velocity.Y < 0.0f)
             velocity.Y = -0.1f;
 
-        if (IsOnFloor() && Input.IsActionJustPressed("jump"))
+        if (IsOnFloor() && !menuOpen && Input.IsActionJustPressed("jump"))
             velocity.Y = JumpVelocity;
 
         bool useLunge = _lunging;
@@ -477,7 +517,7 @@ public partial class Player : CharacterBody3D
         else
         {
             Vector2 input = Vector2.Zero;
-            if (_attackLock <= 0.0f)
+            if (_attackLock <= 0.0f && !menuOpen)
                 input = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
 
             Vector3 direction = (GlobalTransform.Basis * new Vector3(input.X, 0.0f, input.Y)).Normalized();
@@ -486,6 +526,15 @@ public partial class Player : CharacterBody3D
             float weight = Mathf.Clamp(Acceleration * dt, 0.0f, 1.0f);
             velocity.X = Mathf.Lerp(velocity.X, direction.X * speed, weight);
             velocity.Z = Mathf.Lerp(velocity.Z, direction.Z * speed, weight);
+        }
+
+        // Отдача от полученного урона затухает линейно.
+        if (_knockTimer > 0.0f && _hitKnockTime > 0.0f)
+        {
+            _knockTimer -= dt;
+            float k = Mathf.Clamp(_knockTimer / _hitKnockTime, 0.0f, 1.0f);
+            velocity.X += _knockback.X * k;
+            velocity.Z += _knockback.Z * k;
         }
 
         Velocity = velocity;
@@ -554,6 +603,9 @@ public partial class Player : CharacterBody3D
         if (_dead || _hostLeft || _animator == null || _attackLock > 0.0f)
             return;
 
+        if (_game != null && _game.IsMenuOpen)
+            return;
+
         if (!_animator.HasAttack(kind))
             return;
 
@@ -561,7 +613,7 @@ public partial class Player : CharacterBody3D
         {
             _animator.PlaySlash();
             _attackLock = SlashLock;
-            _lungePeak = SlashLungeSpeed;
+            _lungePeak = _slashLungeSpeed;
             _lungeDelay = SlashLungeDelay;
             _lungeDuration = SlashLungeTime;
         }
@@ -569,7 +621,7 @@ public partial class Player : CharacterBody3D
         {
             _animator.PlayThrust();
             _attackLock = ThrustLock;
-            _lungePeak = ThrustLungeSpeed;
+            _lungePeak = _thrustLungeSpeed;
             _lungeDelay = ThrustLungeDelay;
             _lungeDuration = ThrustLungeTime;
         }
@@ -605,9 +657,10 @@ public partial class Player : CharacterBody3D
         if (space == null)
             return;
 
+        // Центр коробки на полпути до reach: покрывает и упор, и дальнюю границу.
         Vector3 origin = GlobalPosition
-            + (-GlobalTransform.Basis.Z) * HitReach
-            + Vector3.Up * HitHeight;
+            + (-GlobalTransform.Basis.Z) * (_hitReach * 0.5f)
+            + Vector3.Up * _hitHeight;
 
         PhysicsShapeQueryParameters3D query = new PhysicsShapeQueryParameters3D();
         query.Shape = _hitShape;
@@ -646,36 +699,47 @@ public partial class Player : CharacterBody3D
             _animator.PlayThrust();
     }
 
-    // ---------- здоровье и смерть ----------
+    // ---------- здоровье, урон, смерть ----------
 
-    /// <summary>Локальный урон своему игроку.</summary>
+    /// <summary>Локальный урон (тесты). Без источника — без отталкивания.</summary>
     public void TakeDamage(int damage)
     {
         if (!IsMultiplayerAuthority())
             return;
 
-        ApplyDamage(damage);
+        ApplyDamage(damage, Vector3.Zero);
     }
 
-    public void ReceiveNetworkDamage(int damage)
+    /// <summary>Урон от сервера вместе с точкой источника для отдачи.</summary>
+    public void ReceiveNetworkDamage(int damage, Vector3 attackerPos)
     {
-        GD.Print("ReceiveNetworkDamage: damage=", damage, " мой=", IsMultiplayerAuthority());
-        
         if (!IsMultiplayerAuthority())
             return;
 
-        ApplyDamage(damage);
+        ApplyDamage(damage, attackerPos);
     }
 
-    private void ApplyDamage(int damage)
+    private void ApplyDamage(int damage, Vector3 attackerPos)
     {
-        GD.Print("ApplyDamage: ", damage, " мой=", IsMultiplayerAuthority(), " hp=", _health);
         if (damage <= 0 || _dead || _hostLeft)
             return;
 
         Health -= damage;
         NetHitId += 1;
         EmitSignal(SignalName.HealthChanged, _health, MaxHealth);
+
+        // Небольшое отталкивание от источника урона.
+        if (attackerPos != Vector3.Zero)
+        {
+            Vector3 away = GlobalPosition - attackerPos;
+            away.Y = 0.0f;
+
+            if (away.LengthSquared() > 0.0001f)
+            {
+                _knockback = away.Normalized() * _hitKnockForce;
+                _knockTimer = _hitKnockTime;
+            }
+        }
 
         if (_health <= 0)
         {
@@ -711,10 +775,10 @@ public partial class Player : CharacterBody3D
         _lungeSpeedNow = 0.0f;
         _fovKick = 0.0f;
         _hitPending = false;
+        _knockTimer = 0.0f;
         EmitSignal(SignalName.HealthChanged, _health, MaxHealth);
     }
 
-    /// <summary>Хост покинул мир: замораживаем игрока, экран без возрождения.</summary>
     private void OnHostLeft()
     {
         if (_hostLeft)
@@ -724,20 +788,10 @@ public partial class Player : CharacterBody3D
         _hitPending = false;
         _lunging = false;
         _lungeSpeedNow = 0.0f;
+        _knockTimer = 0.0f;
 
         if (_deathTitle != null)
             _deathTitle.Text = "Хост вышел из игры";
-
-        if (_respawnButton != null)
-            _respawnButton.Visible = false;
-
-        ShowDeathScreen(true);
-    }
-        /// <summary>База разрушена: показываем экран смерти всем игрокам.</summary>
-    public void ShowLoseScreen()
-    {
-        if (_deathTitle != null)
-            _deathTitle.Text = "База разрушена";
 
         if (_respawnButton != null)
             _respawnButton.Visible = false;

@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://dind0c0nwedtk" path="res://Scripts/Player/PlayerAnimator.cs" id="3_68100"]
 [ext_resource type="PackedScene" uid="uid://dpq6xxd612byb" path="res://Assets/3d_models/Characters/Characters_Mobs/Game_Assets/gltf/Skeleton_Axe.gltf" id="3_mw3pi"]
 [ext_resource type="Animation" uid="uid://d3d3cvofnl4qc" path="res://Assets/tres-animations/Generals/Idle_B.res" id="4_6a8vy"]
+[ext_resource type="AudioStream" uid="uid://cwmpgyyo4woxs" path="res://Assets/sound_effects/mob_dead.mp3" id="4_ep4lm"]
 [ext_resource type="Animation" uid="uid://ctjjln6k7pqh1" path="res://Assets/tres-animations/Generals/Death_B.res" id="4_quylv"]
 [ext_resource type="Animation" uid="uid://hkjipkkjf7di" path="res://Assets/tres-animations/Generals/Death_A.res" id="5_najv3"]
 [ext_resource type="Animation" uid="uid://5o23307t1m1a" path="res://Assets/tres-animations/Generals/Hit_A.res" id="6_lea48"]
@@ -15,11 +16,44 @@
 [ext_resource type="Animation" uid="uid://bshs30iawi3sv" path="res://Assets/tres-animations/movemant/Jump_Full_Short.res" id="10_ep4lm"]
 [ext_resource type="Script" uid="uid://cj0a56id505cg" path="res://Scripts/Mobs/StatusEffectController.cs" id="14_ep4lm"]
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_v2477"]
+size = Vector3(0.855, 0.615, 0.115)
+
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_v2477"]
 radius = 0.39697266
 height = 2.239502
 
+[sub_resource type="Animation" id="Animation_22aoo"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("../AudioStreamPlayer3D:stream")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("4_ep4lm")]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("../AudioStreamPlayer3D:playing")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_j4802"]
+_data = {
+&"RESET": SubResource("Animation_22aoo")
+}
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_22aoo"]
 _data = {
@@ -32,7 +66,12 @@ _data = {
 }
 
 [node name="Enemy" type="CharacterBody3D" unique_id=1589566372 groups=["enemy"]]
+<<<<<<< HEAD
 collision_layer = 7
+=======
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
+collision_layer = 2
+>>>>>>> origin/main
 script = ExtResource("1_kv8cg")
 BaseDamage = 20
 AttackRange = 1.5
@@ -97,7 +136,11 @@ bones/21/scale = Vector3(0.99999976, 1.0000006, 0.9999992)
 bones/22/rotation = Quaternion(-8.934892e-05, 0.9202217, -0.3913977, 2.0290998e-05)
 bones/22/scale = Vector3(1.0000002, 0.9999979, 1.0000024)
 
+<<<<<<< HEAD
 [node name="head" parent="Model/Rig_Medium/Skeleton3D" index="0" unique_id=622526328]
+=======
+[node name="head" parent="Model/Rig_Medium/Skeleton3D" index="0" unique_id=2136488001]
+>>>>>>> origin/main
 transform = Transform3D(0.99972045, -1.4014349e-09, 0.023646593, 1.3934147e-09, 0.9999998, 3.5568637e-10, -0.023646593, -3.2263736e-10, 0.99972045, -4.3038546e-09, 1.2278259, 1.5739471e-15)
 
 [node name="WeaponSlot" type="BoneAttachment3D" parent="Model/Rig_Medium/Skeleton3D" index="10" unique_id=1957477111]
@@ -106,6 +149,15 @@ bone_name = "handslot.r"
 bone_idx = 8
 
 [node name="Skeleton_Axe2" parent="Model/Rig_Medium/Skeleton3D/WeaponSlot" unique_id=1697331688 instance=ExtResource("3_mw3pi")]
+
+[node name="HitBox" type="Area3D" parent="Model/Rig_Medium/Skeleton3D/WeaponSlot/Skeleton_Axe2" unique_id=1773672666]
+collision_layer = 0
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Model/Rig_Medium/Skeleton3D/WeaponSlot/Skeleton_Axe2/HitBox" unique_id=1753351538]
+transform = Transform3D(0.9999999, -1.8626451e-09, 4.656613e-10, -2.7939677e-09, 0.9999996, 1.1920929e-07, -6.9849193e-10, -2.9802322e-08, 0.99999994, 0.0063269734, 0.66096115, 0.032819897)
+shape = SubResource("BoxShape3D_v2477")
+debug_color = Color(1, 0, 0.023529412, 1)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=797451586]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1360496, -0.023997366)
@@ -133,7 +185,12 @@ billboard = 1
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1909022887]
 
+<<<<<<< HEAD
 [node name="StatusEffectController" type="Node" parent="." unique_id=1830067388]
 script = ExtResource("14_ep4lm")
+=======
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=266569896]
+stream = ExtResource("4_ep4lm")
+>>>>>>> origin/main
 
 [editable path="Model"]
