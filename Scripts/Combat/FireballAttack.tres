@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AttackDefinition" format=3 uid="uid://cj4a4q7dby0mh"]
+
+[ext_resource type="Script" uid="uid://cagx44bld1h7j" path="res://Scripts/Combat/AttackDefinition.cs" id="1_lv0fm"]
+
+[resource]
+script = ExtResource("1_lv0fm")
+AttackId = "fireball"
+DamageType = 1
+BaseDamage = 7
+metadata/_custom_type_script = "uid://cagx44bld1h7j"

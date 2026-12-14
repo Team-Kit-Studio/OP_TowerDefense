@@ -16,6 +16,7 @@
 [ext_resource type="Animation" uid="uid://b2h45wqxy5sgt" path="res://Assets/tres-animations/Generals/custom/attack_crossbow.res" id="9_e2sc7"]
 [ext_resource type="Animation" uid="uid://5o23307t1m1a" path="res://Assets/tres-animations/Generals/Hit_A.res" id="9_ylaas"]
 [ext_resource type="Animation" uid="uid://7ct7fbpbmkjw" path="res://Assets/tres-animations/movemant/custom/Walking_crossbow.res" id="12_kv3wk"]
+[ext_resource type="Script" uid="uid://cj0a56id505cg" path="res://Scripts/Mobs/StatusEffectController.cs" id="17_0xuun"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_v2477"]
 radius = 0.36
@@ -259,5 +260,8 @@ pixel_size = 0.009
 billboard = 1
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1909022887]
+
+[node name="StatusEffectController" type="Node" parent="." unique_id=673631773]
+script = ExtResource("17_0xuun")
 
 [editable path="Model"]

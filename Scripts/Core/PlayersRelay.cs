@@ -4,7 +4,7 @@ using Godot;
 /// Приёмник состояния игроков. Живёт на узле Players, который есть у всех
 /// с момента загрузки сцены — пакеты не теряются, пока игрок ещё не создан.
 /// </summary>
-public partial class PlayersRelay : Node3D
+public partial class PlayersRelay : Godot.Node3D
 {
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, CallLocal = false,
          TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]

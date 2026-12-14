@@ -122,9 +122,9 @@ public partial class Enemy : CharacterBody3D
 	private EnemiesRelay _relay;
 	private NavigationAgent3D _agent;
 	private CollisionShape3D _shape;
-	private Node3D _base;
+	private Godot.Node3D _base;
 	private MainBaseScript _baseScript;
-	private Node3D _muzzle;
+	private Godot.Node3D _muzzle;
 	private AnimationPlayer _holdPlayer;
 
 	private Vector3[] _waypoints;
@@ -183,7 +183,7 @@ public partial class Enemy : CharacterBody3D
 		_gravity = ProjectSettings.GetSetting("physics/3d/default_gravity").AsSingle();
 
 		Node baseNode = GetTree().GetFirstNodeInGroup("base");
-		_base = baseNode as Node3D;
+        _base = baseNode as Godot.Node3D;
 
 		if (baseNode != null)
 			_baseScript = FindBaseScript(baseNode);
@@ -219,14 +219,14 @@ public partial class Enemy : CharacterBody3D
 			return;
 		}
 
-		Node3D container = chosen as Node3D;
+        Godot.Node3D container = chosen as Godot.Node3D;
 		if (container == null)
 			return;
 
-		Godot.Collections.Array<Node3D> points = new Godot.Collections.Array<Node3D>();
+        Godot.Collections.Array<Godot.Node3D> points = new Godot.Collections.Array<Godot.Node3D>();
 		foreach (Node child in container.GetChildren())
 		{
-			if (child is Node3D marker)
+			if (child is Godot.Node3D marker)
 				points.Add(marker);
 		}
 
@@ -752,14 +752,14 @@ public partial class Enemy : CharacterBody3D
 		return null;
 	}
 
-	private static Node3D FindNamed(Node root, string name)
+	private static Godot.Node3D FindNamed(Node root, string name)
 	{
-		if (root is Node3D node3d && root.Name.ToString() == name)
+		if (root is Godot.Node3D node3d && root.Name.ToString() == name)
 			return node3d;
 
 		foreach (Node child in root.GetChildren())
 		{
-			Node3D found = FindNamed(child, name);
+            Godot.Node3D found = FindNamed(child, name);
 			if (found != null)
 				return found;
 		}

@@ -5,7 +5,7 @@ public partial class MagicArrow : TowerAttack
 	[Export] public PackedScene ProjectileScene { get; set; }
 	[Export] public Node3D ProjectileSpawn { get; set; }
 
-	private ArrowPool _arrowPool;
+	private ProjectilePool _projectilePool;
 	private AttackDefinition AttackData;
 
 	public override void _Ready()
@@ -16,7 +16,7 @@ public partial class MagicArrow : TowerAttack
             "res://Scripts/Combat/MagicArrowAttack.tres"
 		);
 
-		_arrowPool = GetParent().GetNode<ArrowPool>("ArrowPool");
+		_projectilePool = GetParent().GetNode<ProjectilePool>("ProjectilePool");
 
 		if (AttackData == null )
 		{
@@ -28,17 +28,23 @@ public partial class MagicArrow : TowerAttack
 	{
 		if (!Multiplayer.IsServer()) return;
 
-		if (_arrowPool == null)
+		if (_projectilePool == null)
 		{
-			GD.PushError("MagicArrow: ArrowPool не найден!");
+			GD.PushError("MagicArrow: ProjectilePool не найден!");
 			return;
 		}
 
 		if (!IsInstanceValid(target) || target.IsDead) return;
 
-		MagicArrowProjectile projectile = _arrowPool.GetProjectile();
+		Area3D pooledProjectile = _projectilePool.GetProjectile();
 
-		if (projectile == null) return;
+		if (pooledProjectile == null) return;
+
+		if (pooledProjectile is not MagicArrowProjectile projectile)
+		{
+			GD.PushError("MagicArrow: получен снаряд неправильного типа!");
+			return;
+		}
 
 		projectile.GlobalTransform = ProjectileSpawn.GlobalTransform;
 		projectile.SetActive(true);

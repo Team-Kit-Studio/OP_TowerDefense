@@ -1,7 +1,6 @@
 using Godot;
-using System.Reflection.Metadata.Ecma335;
 
-public partial class MagicArrowProjectile : Area3D
+public partial class MagicArrowProjectile : Area3D, IProjectile
 {
 	private enum ArrowState
 	{
@@ -30,7 +29,7 @@ public partial class MagicArrowProjectile : Area3D
 
 	private ArrowState _state = ArrowState.Spawn;
 
-	private ArrowPool _arrowPool;
+	private ProjectilePool _projectilePool;
 	private Enemy _target;
 	private AttackDefinition _attackData;
 
@@ -50,7 +49,7 @@ public partial class MagicArrowProjectile : Area3D
 	public override void _Ready()
 	{
 		BodyEntered += OnBodyEntered;
-		_arrowPool = GetParent<ArrowPool>();
+		_projectilePool = GetParent<ProjectilePool>();
 
 		SetActive(false);
 	}
@@ -89,18 +88,18 @@ public partial class MagicArrowProjectile : Area3D
 		}
 	}
 	// ——–—— Движение по кривой Безье —————
-    private Vector3 CalculateBezierPoint(float t)
-    {
-        float oneMinusT = 1f - t;
-        return
-            oneMinusT * oneMinusT * _bezierStart +
-            2f * oneMinusT * t * _bezierControl +
-            t * t * _bezierEnd;
-    }
+	private Vector3 CalculateBezierPoint(float t)
+	{
+		float oneMinusT = 1f - t;
+		return
+			oneMinusT * oneMinusT * _bezierStart +
+			2f * oneMinusT * t * _bezierControl +
+			t * t * _bezierEnd;
+	}
 
-    private void CalculateBezierPath()
-    {
-        Vector3 targetDirection = (_target.GlobalPosition - _bezierStart).Normalized();
+	private void CalculateBezierPath()
+	{
+		Vector3 targetDirection = (_target.GlobalPosition - _bezierStart).Normalized();
 
 		_bezierEnd = new Vector3(
 			_bezierStart.X + targetDirection.X * BezierSideDistance,
@@ -111,44 +110,44 @@ public partial class MagicArrowProjectile : Area3D
 		_bezierControl =
 			(_bezierStart + _bezierEnd) * 0.5f
 			+ Vector3.Up * BezierCurveDepth;
-    }
+	}
 
-    private void ProcessBezierFlight(float delta)
-    {
-        _stateTimer += delta;
+	private void ProcessBezierFlight(float delta)
+	{
+		_stateTimer += delta;
 
-        float progress = Mathf.Clamp(
-            _stateTimer / BezierDuration,
-            0f,
-            1f
-        );
+		float progress = Mathf.Clamp(
+			_stateTimer / BezierDuration,
+			0f,
+			1f
+		);
 
-        float easedProgress = Mathf.SmoothStep(0f, 1f, progress);
+		float easedProgress = Mathf.SmoothStep(0f, 1f, progress);
 
-        GlobalPosition = CalculateBezierPoint(easedProgress);
+		GlobalPosition = CalculateBezierPoint(easedProgress);
 
-        Vector3 nextPoint = CalculateBezierPoint(Mathf.Min(easedProgress + 0.01f, 1f));
+		Vector3 nextPoint = CalculateBezierPoint(Mathf.Min(easedProgress + 0.01f, 1f));
 
-        Vector3 direction = (nextPoint - GlobalPosition).Normalized();
+		Vector3 direction = (nextPoint - GlobalPosition).Normalized();
 
-        if (direction.LengthSquared() > 0.001f)
-        {
-            _direction = direction;
-            LookAt(GlobalPosition + _direction, Vector3.Up);
-        }
+		if (direction.LengthSquared() > 0.001f)
+		{
+			_direction = direction;
+			LookAt(GlobalPosition + _direction, Vector3.Up);
+		}
 
-        if (progress >= 1f)
-        {
-            GlobalPosition = _bezierEnd;
-            _hoverPosition = _bezierEnd;
+		if (progress >= 1f)
+		{
+			GlobalPosition = _bezierEnd;
+			_hoverPosition = _bezierEnd;
 
-            _state = ArrowState.Hovering;
-            _stateTimer = 0f;
-        }
-    }
+			_state = ArrowState.Hovering;
+			_stateTimer = 0f;
+		}
+	}
 
 	// ----- Спавн стрелы -----
-    private void ProcessSpawn()
+	private void ProcessSpawn()
 	{
 		_state = ArrowState.BezierFlight;
 		_stateTimer = 0f;
@@ -231,12 +230,12 @@ public partial class MagicArrowProjectile : Area3D
 
 	private void ReturnToPoolDeferred()
 	{
-		_arrowPool.ReturnProjectile(this);
+		_projectilePool.ReturnProjectile(this);
 	}
 
 	private void ReturnToPool()
 	{
-		if (_arrowPool == null)
+		if (_projectilePool == null)
 		{
 			GD.PushError("MagicArrowProjectile: ArrowPool не найден!");
 			SetActive(false);
@@ -246,7 +245,7 @@ public partial class MagicArrowProjectile : Area3D
 		CallDeferred(nameof(ReturnToPoolDeferred));
 	}
 
-	private void OnBodyEntered(Node3D body)
+	private void OnBodyEntered(Godot.Node3D body)
 	{
 		if (!Multiplayer.IsServer() || _hasHit) return;
 		if (body is not Enemy enemy) return;
@@ -266,13 +265,13 @@ public partial class MagicArrowProjectile : Area3D
 		ReturnToPool();
 	}
 
-    public void Initialize(Enemy target, AttackDefinition attackData)
-    {
-        if (!IsInstanceValid(target) || target.IsDead)
-        {
-            ReturnToPool();
-            return;
-        }
+	public void Initialize(Enemy target, AttackDefinition attackData)
+	{
+		if (!IsInstanceValid(target) || target.IsDead)
+		{
+			ReturnToPool();
+			return;
+		}
 
 		if (attackData == null)
 		{
@@ -283,23 +282,23 @@ public partial class MagicArrowProjectile : Area3D
 
 		_attackData = attackData;
 
-        _target = target;
+		_target = target;
 
-        _bezierStart = GlobalPosition;
+		_bezierStart = GlobalPosition;
 
-        CalculateBezierPath();
+		CalculateBezierPath();
 
-        _hoverPosition = _bezierEnd;
+		_hoverPosition = _bezierEnd;
 
-        _state = ArrowState.Spawn;
-        _stateTimer = 0f;
+		_state = ArrowState.Spawn;
+		_stateTimer = 0f;
 
-        _direction = Vector3.Up;
+		_direction = Vector3.Up;
 
-        _initialized = true;
-    }
+		_initialized = true;
+	}
 
-    public void SetActive(bool active)
+	public void SetActive(bool active)
 	{
 		Visible = active;
 		SetPhysicsProcess(active);
@@ -308,24 +307,24 @@ public partial class MagicArrowProjectile : Area3D
 		Monitorable = active;
 	}
 
-    public void ResetProjectile()
-    {
-        _target = null;
+	public void ResetProjectile()
+	{
+		_target = null;
 
-        _state = ArrowState.Spawn;
-        _stateTimer = 0f;
+		_state = ArrowState.Spawn;
+		_stateTimer = 0f;
 
-        _initialized = false;
-        _hasHit = false;
+		_initialized = false;
+		_hasHit = false;
 		_attackData = null;
 
-        _bezierStart = Vector3.Zero;
-        _bezierControl = Vector3.Zero;
-        _bezierEnd = Vector3.Zero;
-        _hoverPosition = Vector3.Zero;
+		_bezierStart = Vector3.Zero;
+		_bezierControl = Vector3.Zero;
+		_bezierEnd = Vector3.Zero;
+		_hoverPosition = Vector3.Zero;
 
-        _direction = Vector3.Up;
+		_direction = Vector3.Up;
 
-        SetActive(false);
-    }
+		SetActive(false);
+	}
 }

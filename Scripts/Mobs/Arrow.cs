@@ -1,7 +1,7 @@
 using Godot;
 
 /// <summary>Стрела: летит по прямой в цель, носом по курсу, торчит и исчезает. Визуал для всех.</summary>
-public partial class Arrow : Node3D
+public partial class Arrow : Godot.Node3D
 {
     [ExportSubgroup("Скорость полёта, м/с")]
     [Export(PropertyHint.Range, "5,60,1")]

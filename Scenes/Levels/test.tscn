@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://c537pucm0odnr" path="res://Scripts/Core/PlayersRelay.cs" id="7_x2ky3"]
 [ext_resource type="PackedScene" uid="uid://b1n6ip56pkhv6" path="res://Scenes/UI/BuildMenu.tscn" id="9_x2ky3"]
 [ext_resource type="Script" uid="uid://dy3dhdwc3k0mh" path="res://Scripts/Core/TowersRelay.cs" id="10_y8ow1"]
+[ext_resource type="PackedScene" uid="uid://dl4ui2btlevah" path="res://Scenes/Buildings/Towers/fireball_tower.tscn" id="11_2bnbj"]
 
 [sub_resource type="Environment" id="Environment_v2477"]
 background_mode = 1
@@ -107,3 +108,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28707194, 2.486543, 6.4864
 [node name="TowersRelay" type="Node3D" parent="." unique_id=1918751498]
 script = ExtResource("10_y8ow1")
 MagicArrowTowerScene = ExtResource("4_ovt37")
+FireballTowerScene = ExtResource("11_2bnbj")
+
+[node name="FireballTower" parent="." unique_id=1628934701 instance=ExtResource("11_2bnbj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.510287, 2.145876, -20.933456)

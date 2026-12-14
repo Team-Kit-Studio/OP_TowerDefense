@@ -4,7 +4,7 @@ using Godot;
 /// Приёмник и спавнер врагов и стрел. Живёт на узле Enemies, который есть у всех
 /// с момента загрузки сцены. Спавнит и удаляет только сервер.
 /// </summary>
-public partial class EnemiesRelay : Node3D
+public partial class EnemiesRelay : Godot.Node3D
 {
     [ExportSubgroup("Сцена мечника")]
     [Export] public PackedScene SwordsmanScene;
@@ -17,7 +17,7 @@ public partial class EnemiesRelay : Node3D
 
     private AttackDefinition PlayerSwordSlash;
     private int _nextId = 1;
-    private Node3D _arrows;
+    private Godot.Node3D _arrows;
 
     public int AliveCount
     {
@@ -35,7 +35,7 @@ public partial class EnemiesRelay : Node3D
 
     public override void _Ready()
     {
-        _arrows = new Node3D();
+        _arrows = new Godot.Node3D();
         _arrows.Name = "Arrows";
         AddChild(_arrows);
 

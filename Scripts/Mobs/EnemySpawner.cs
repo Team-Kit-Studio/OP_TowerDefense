@@ -22,14 +22,14 @@ public partial class EnemySpawner : Node
     [Export] public bool Enabled = true;
 
     private EnemiesRelay _relay;
-    private Node3D _points;
+    private Godot.Node3D _points;
     private float _timer;
     private int _nextType;
 
     public override void _Ready()
     {
         _relay = GetTree().GetFirstNodeInGroup("enemies") as EnemiesRelay;
-        _points = GetNodeOrNull<Node3D>(SpawnPointsPath);
+        _points = GetNodeOrNull<Godot.Node3D>(SpawnPointsPath);
         _timer = StartDelay;
 
         if (_relay == null)
@@ -56,7 +56,7 @@ public partial class EnemySpawner : Node
             return;
 
         int index = (int)(GD.Randi() % (uint)_points.GetChildCount());
-        Node3D point = _points.GetChild<Node3D>(index);
+        Godot.Node3D point = _points.GetChild<Godot.Node3D>(index);
 
         _relay.SpawnEnemy(_nextType, point.GlobalPosition);
         _nextType = _nextType == 0 ? 1 : 0;

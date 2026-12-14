@@ -5,6 +5,7 @@ public partial class BuildMenu : CanvasLayer
 	private Control _panel;
 	private Player _player;
 	private Button _magicArrowTowerButton;
+	private Button _fireballTowerButton;
 	private Button _closeMenuButton;
 	private TowerPlacementController _placementController;
 
@@ -13,6 +14,7 @@ public partial class BuildMenu : CanvasLayer
 		_panel = GetNode<Control>("Panel");
 
 		_magicArrowTowerButton = GetNode<Button>("Panel/VBoxContainer/MagicArrowTowerButton");
+		_fireballTowerButton = GetNode<Button>("Panel/VBoxContainer/FireballTowerButton");
 		_closeMenuButton = GetNode<Button>("Panel/CloseMenuButton");
 
 		foreach (Node node in GetTree().GetNodesInGroup("Players"))
@@ -28,6 +30,7 @@ public partial class BuildMenu : CanvasLayer
 			_placementController = _player.GetNode<TowerPlacementController>("TowerPlacementController");
 
 		_magicArrowTowerButton.Pressed += OnMagicArrowTowerPressed;
+		_fireballTowerButton.Pressed += OnFireballTowerPressed;
 		_closeMenuButton.Pressed += OnCloseMenuPressed;
 
 		_panel.Visible = false;
@@ -63,12 +66,35 @@ public partial class BuildMenu : CanvasLayer
 		}
 
 		PackedScene towerScene = GD.Load<PackedScene>(
-            "res://Scenes/Buildings/Towers/magic_arrow_tower.tscn"
+			"res://Scenes/Buildings/Towers/magic_arrow_tower.tscn"
 		);
 
 		if (towerScene == null)
 		{
 			GD.PrintErr("BuildMenu/MagicArrowTowerButton: Не удалось загрузить сцену башни");
+			return;
+		}
+
+		_placementController.StartPlacement(towerScene);
+
+		SetMenuVisible(false);
+	}
+	
+	private void OnFireballTowerPressed()
+	{
+		if (_placementController == null)
+		{
+			GD.PrintErr("BuildMenu: TowerPlacementController НЕ найден!");
+			return;
+		}
+
+		PackedScene towerScene = GD.Load<PackedScene>(
+            "res://Scenes/Buildings/Towers/fireball_tower.tscn"
+		);
+
+		if (towerScene == null)
+		{
+			GD.PrintErr("BuildMenu/FireballTowerButton: Не удалось загрузить сцену башни");
 			return;
 		}
 

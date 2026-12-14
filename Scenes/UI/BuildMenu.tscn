@@ -35,6 +35,10 @@ horizontal_alignment = 1
 layout_mode = 2
 text = "Волшебная стрела"
 
+[node name="FireballTowerButton" type="Button" parent="Panel/VBoxContainer" unique_id=614039979]
+layout_mode = 2
+text = "Огненный шар"
+
 [node name="CloseMenuButton" type="Button" parent="Panel" unique_id=1284694713]
 layout_mode = 0
 offset_left = 32.0

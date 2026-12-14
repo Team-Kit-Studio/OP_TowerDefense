@@ -4,7 +4,7 @@ using Godot;
 /// Сетевая игровая сцена: спавн игроков, HUD, экран проигрыша.
 /// Хост создаёт себе игрока сразу, клиент — после ReportReady.
 /// </summary>
-public partial class Game : Node3D
+public partial class Game : Godot.Node3D
 {
     [ExportSubgroup("Путь к сцене главного меню")]
     [Export] public string MenuScenePath = "res://Scenes/Main_Menu/Main_menu.tscn";
@@ -13,7 +13,7 @@ public partial class Game : Node3D
     [Export] public string LoseScenePath = "res://Scenes/Levels/Lose.tscn";
 
     private NetworkManager _network;
-    private Node3D _players;
+    private Godot.Node3D _players;
     private MainBaseScript _base;
     private Label _status;
     private bool _joining;
@@ -22,7 +22,7 @@ public partial class Game : Node3D
     public override void _Ready()
     {
         _network = NetworkManager.Instance;
-        _players = GetNode<Node3D>("Players");
+        _players = GetNode<Godot.Node3D>("Players");
         _base = GetTree().GetFirstNodeInGroup("base") as MainBaseScript;
 
         if (_base != null)
@@ -122,7 +122,7 @@ public partial class Game : Node3D
         foreach (Node child in _players.GetChildren())
         {
             long existing = ParseId(child.Name);
-            Node3D existingPlayer = child as Node3D;
+            Godot.Node3D existingPlayer = child as Godot.Node3D;
 
             if (existing > 0 && existingPlayer != null)
                 RpcId(newcomer, "SpawnPlayerRpc", existing, existingPlayer.Position);
@@ -159,7 +159,7 @@ public partial class Game : Node3D
             return;
         }
 
-        Node3D player = scene.Instantiate<Node3D>();
+        Godot.Node3D player = scene.Instantiate<Godot.Node3D>();
         player.Name = "Player_" + peerId;
         player.SetMultiplayerAuthority((int)peerId);
         player.Position = position;

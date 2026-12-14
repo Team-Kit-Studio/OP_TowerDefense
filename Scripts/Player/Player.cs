@@ -204,10 +204,10 @@ public partial class Player : CharacterBody3D
     [Signal] public delegate void DiedEventHandler();
     [Signal] public delegate void AttackedEventHandler(int kind);
 
-    private Node3D _head;
+    private Godot.Node3D _head;
     private SpringArm3D _springArm;
     private Camera3D _camera;
-    private Node3D _model;
+    private Godot.Node3D _model;
     private PlayerAnimator _animator;
     private Label3D _nameplate;
     private Label _healthLabel;
@@ -260,10 +260,10 @@ public partial class Player : CharacterBody3D
     {
         AddToGroup("player");
 
-        _head = GetNodeOrNull<Node3D>("Head");
+        _head = GetNodeOrNull<Godot.Node3D>("Head");
         _springArm = GetNodeOrNull<SpringArm3D>("Head/SpringArm3D");
         _camera = GetNodeOrNull<Camera3D>("Head/SpringArm3D/Camera3D");
-        _model = GetNodeOrNull<Node3D>("Model");
+        _model = GetNodeOrNull<Godot.Node3D>("Model");
         _animator = GetNodeOrNull<PlayerAnimator>("Animator");
         _nameplate = GetNodeOrNull<Label3D>("Nameplate");
         _healthLabel = GetNodeOrNull<Label>("HUD/HealthLabel");

@@ -13,6 +13,7 @@
 [ext_resource type="Animation" uid="uid://dm14fxcll8pvl" path="res://Assets/tres-animations/movemant/Walking_B.res" id="8_mw3pi"]
 [ext_resource type="Animation" uid="uid://cxjmui77r4w10" path="res://Assets/tres-animations/movemant/Running_B.res" id="9_j4802"]
 [ext_resource type="Animation" uid="uid://bshs30iawi3sv" path="res://Assets/tres-animations/movemant/Jump_Full_Short.res" id="10_ep4lm"]
+[ext_resource type="Script" uid="uid://cj0a56id505cg" path="res://Scripts/Mobs/StatusEffectController.cs" id="14_ep4lm"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_v2477"]
 radius = 0.39697266
@@ -131,5 +132,8 @@ pixel_size = 0.009
 billboard = 1
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=1909022887]
+
+[node name="StatusEffectController" type="Node" parent="." unique_id=1830067388]
+script = ExtResource("14_ep4lm")
 
 [editable path="Model"]

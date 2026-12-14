@@ -1,6 +1,6 @@
 using Godot;
 
-public partial class TowerPlacementController : Node3D
+public partial class TowerPlacementController : Godot.Node3D
 {
 	[Export] private float _maxHeightDifference { get; set; } = 0.3f;
 	[Export] private float _groundOffset = 0.05f;
@@ -10,7 +10,7 @@ public partial class TowerPlacementController : Node3D
 	[Export] private StandardMaterial3D _previewInvalidMaterial;
 
 	private PackedScene _currentTowerScene;
-	private Node3D _preview;
+	private Godot.Node3D _preview;
 	private RayCast3D _placementRay;
 	private float _towerRadius;
 	private CylinderShape3D _towerCollisionShape;
@@ -67,7 +67,7 @@ public partial class TowerPlacementController : Node3D
 		bool isBlocked = IsPlacementBlocked(targetPosition);
 
 		canBuild = canBuild && !isBlocked;
-
+		
 		_preview.GlobalPosition = targetPosition;
 
 		if (_lastCanBuild != canBuild)
@@ -82,9 +82,9 @@ public partial class TowerPlacementController : Node3D
 		_preview.Visible = true;
 	}
 
-    public override void _UnhandledInput(InputEvent @event)
-    {
-        if (_preview == null || !IsInstanceValid(_preview)) return;
+	public override void _UnhandledInput(InputEvent @event)
+	{
+		if (_preview == null || !IsInstanceValid(_preview)) return;
 
 		if (@event is not InputEventMouseButton mouseButton ||
 			!mouseButton.Pressed)
@@ -95,7 +95,12 @@ public partial class TowerPlacementController : Node3D
 			if (!_preview.Visible || _lastCanBuild != true)
 				return;
 
-			_towerRelay.SpawnTower(_preview.GlobalPosition);
+			TowersRelay.TowerType towerType =
+				_currentTowerScene.ResourcePath.Contains("fireball_tower")
+				? TowersRelay.TowerType.Fireball
+				: TowersRelay.TowerType.MagicArrow;
+
+			_towerRelay.SpawnTower(_preview.GlobalPosition, towerType);
 
 			CancelPlacement();
 			GetViewport().SetInputAsHandled();
@@ -105,7 +110,7 @@ public partial class TowerPlacementController : Node3D
 			CancelPlacement();
 			GetViewport().SetInputAsHandled();
 		}
-    }
+	}
 
 	public void StartPlacement(PackedScene towerScene)
 	{
@@ -122,7 +127,7 @@ public partial class TowerPlacementController : Node3D
 
 		_towerRadius = GetTowerRadius(towerScene);
 
-		_preview = towerScene.Instantiate<Node3D>();
+		_preview = towerScene.Instantiate<Godot.Node3D>();
 		GetTree().Root.AddChild( _preview );
 
 		_lastCanBuild = null;
@@ -290,7 +295,7 @@ public partial class TowerPlacementController : Node3D
 			if (child is CollisionShape3D collisionShape)
 				collisionShape.Disabled = true;
 
-			if (child is Area3D area)
+			if (child is Godot.Area3D area)
 			{
 				area.Monitoring = false;
 				area.Monitorable = false;

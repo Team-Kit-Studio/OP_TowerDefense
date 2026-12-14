@@ -8,7 +8,7 @@ public partial class Tower : StaticBody3D
 
     public Enemy CurrentTarget => _currentTarget;
 
-    private Area3D _detectionArea;
+    private Godot.Area3D _detectionArea;
     private readonly List<Enemy> _enemies = new();
     private Enemy _currentTarget;
 
@@ -23,7 +23,7 @@ public partial class Tower : StaticBody3D
     {
         if (!Multiplayer.IsServer()) return;
 
-        _detectionArea = GetNode<Area3D>("Area3D");
+        _detectionArea = GetNode<Godot.Area3D>("Area3D");
 
         _detectionArea.BodyEntered += OnBodyEntered;
         _detectionArea.BodyExited += OnBodyExited;
@@ -39,7 +39,7 @@ public partial class Tower : StaticBody3D
         SelectTarget();
     }
 
-    private void OnBodyEntered(Node3D body)
+    private void OnBodyEntered(Godot.Node3D body)
     {
         if (!body.IsInGroup("enemy")) return;
         if (body is not Enemy enemy) return;
@@ -51,7 +51,7 @@ public partial class Tower : StaticBody3D
         GD.Print($"Tower {Name}: обнаружен враг ID {enemy.EnemyId}");
     }
 
-    private void OnBodyExited(Node3D body)
+    private void OnBodyExited(Godot.Node3D body)
     {
         if (body is not Enemy enemy) return;
 
